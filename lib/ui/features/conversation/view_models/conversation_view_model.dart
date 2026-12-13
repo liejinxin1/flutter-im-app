@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../domain/models/chat_conversation.dart';
 import '../../../../domain/models/chat_message.dart';
+import '../../../../domain/models/chat_message_dedupe.dart';
 import '../../../../domain/repositories/chat_repository.dart';
 import '../../../../domain/repositories/outbox_repository.dart';
 import '../../../../domain/services/app_settings.dart';
@@ -44,6 +45,8 @@ class ConversationViewModel extends ViewModel {
   late final StreamSubscription<ChatMessage> _incomingSubscription;
   late final StreamSubscription<ChatMessage> _updatesSubscription;
   final Set<String> _prefetching = {};
+  int _suppressAttachmentNotify = 0;
+  bool _includeNetworkHistory = true;
   int _localSequence = 0;
 
   List<ChatMessage> _messages = const [];
@@ -63,6 +66,7 @@ class ConversationViewModel extends ViewModel {
     _isLoading = true;
     _error = null;
     notifyListeners();
+    var pendingNotify = false;
     try {
       // Show the account-scoped local snapshot immediately. The network page
       // is merged afterwards, so entering a known chat never flashes a blank
@@ -73,7 +77,13 @@ class ConversationViewModel extends ViewModel {
       );
       if (isDisposed) return;
       if (cached.items.isNotEmpty) {
-        _messages = _mergeLoadedPage(cached.items);
+        _messages = _mergeLoadedPage(dedupeChatMessages(cached.items));
+        await _warmCachedImages();
+        if (isDisposed) return;
+        // A short cache is the whole history. Deciding this before the first
+        // paint keeps the end-of-history label from pushing the bubbles down
+        // when the network page arrives.
+        _hasMore = cached.items.length >= pageSize;
         _isLoading = false;
         notifyListeners();
       }
@@ -81,27 +91,41 @@ class ConversationViewModel extends ViewModel {
       final showNetwork =
           await settings?.showNetworkHistory(currentUserId) ?? true;
       if (isDisposed) return;
-      if (!showNetwork) {
-        _hasMore = false;
-        _cursor = null;
-        _isLoading = false;
-        notifyListeners();
-        return;
-      }
-
-      final page = await _repository.loadMessages(
-        conversationId,
-        kind: kind,
-        limit: pageSize,
-      );
+      _includeNetworkHistory = showNetwork;
+      // The inbox preview is the SDK's on-device message. With network history
+      // off, still read that store so the chat is not empty.
+      final page = showNetwork
+          ? await _repository.loadMessages(
+              conversationId,
+              kind: kind,
+              limit: pageSize,
+            )
+          : await _repository.loadLocalMessages(
+              conversationId,
+              kind: kind,
+              limit: pageSize,
+            );
       if (isDisposed) return;
-      _messages = _mergeLoadedPage(page.items);
       final pending = await _loadPendingOutbox();
       if (isDisposed) return;
-      _messages = _mergePending(_messages, pending);
+      // "显示网络聊天记录" is on by default, so this page always arrives after
+      // the local snapshot. Keep the bubbles already on screen. The server
+      // copy has different timestamps and no local file path, and swapping it
+      // in reloads images and shifts the other messages.
+      final additions = [
+        for (final message in [...dedupeChatMessages(page.items), ...pending])
+          if (!_isOnScreen(message)) message,
+      ];
+      if (additions.isNotEmpty) {
+        _messages = [..._messages, ...additions]
+          ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+        pendingNotify = true;
+      }
+      unawaited(
+        _prefetchAttachments(additions.isEmpty ? _messages : additions),
+      );
       _cursor = page.cursor;
       _hasMore = page.hasMore;
-      _prefetchAttachments(_messages);
       try {
         await _repository.markConversationRead(conversationId, kind: kind);
       } catch (_) {
@@ -109,9 +133,13 @@ class ConversationViewModel extends ViewModel {
       }
     } catch (error) {
       if (_messages.isEmpty) _error = AppError.from(error);
+      pendingNotify = true;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (_isLoading) {
+        _isLoading = false;
+        pendingNotify = true;
+      }
+      if (pendingNotify && !isDisposed) notifyListeners();
     }
   }
 
@@ -129,31 +157,26 @@ class ConversationViewModel extends ViewModel {
     }
   }
 
-  List<ChatMessage> _mergePending(
-    List<ChatMessage> base,
-    List<ChatMessage> pending,
-  ) {
-    if (pending.isEmpty) return base;
-    final ids = base.map((message) => message.id).toSet();
-    final clientIds = base
-        .map((message) => message.clientId)
-        .whereType<String>()
-        .toSet();
-    final missing = pending.where(
-      (message) =>
-          !ids.contains(message.id) &&
-          (message.clientId == null || !clientIds.contains(message.clientId)),
-    );
-    final merged = <ChatMessage>[...base, ...missing]
-      ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
-    return merged;
-  }
-
   /// Keeps local/cached and optimistic messages that are not present in a
-  /// freshly loaded network page.
+  /// freshly loaded network page, and keeps a local file path when the server
+  /// copy of the same message does not have one.
   List<ChatMessage> _mergeLoadedPage(List<ChatMessage> loaded) {
-    final loadedIds = loaded.map((message) => message.id).toSet();
-    final loadedClientIds = loaded
+    final byId = {for (final message in _messages) message.id: message};
+    final byClientId = <String, ChatMessage>{
+      for (final message in _messages)
+        if (message.clientId != null && message.clientId!.isNotEmpty)
+          message.clientId!: message,
+    };
+    final hydrated = [
+      for (final message in loaded)
+        _withCachedAttachmentPaths(
+          message,
+          byId[message.id] ??
+              (message.clientId == null ? null : byClientId[message.clientId]),
+        ),
+    ];
+    final loadedIds = hydrated.map((message) => message.id).toSet();
+    final loadedClientIds = hydrated
         .map((message) => message.clientId)
         .whereType<String>()
         .toSet();
@@ -162,8 +185,30 @@ class ConversationViewModel extends ViewModel {
       final clientId = message.clientId;
       return clientId == null || !loadedClientIds.contains(clientId);
     });
-    return [...loaded, ...existing]
-      ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    return dedupeChatMessages([...hydrated, ...existing]);
+  }
+
+  bool _isOnScreen(ChatMessage message) {
+    final clientId = message.clientId;
+    for (final current in _messages) {
+      if (current.id == message.id) return true;
+      if (clientId != null &&
+          clientId.isNotEmpty &&
+          current.clientId == clientId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  ChatMessage _withCachedAttachmentPaths(
+    ChatMessage incoming,
+    ChatMessage? cached,
+  ) {
+    if (cached == null) return incoming;
+    return incoming.copyWith(
+      content: mergeChatMessageContent(cached.content, incoming.content),
+    );
   }
 
   Future<int> loadOlder() async {
@@ -171,12 +216,19 @@ class ConversationViewModel extends ViewModel {
     _isLoadingOlder = true;
     notifyListeners();
     try {
-      final page = await _repository.loadMessages(
-        conversationId,
-        kind: kind,
-        cursor: _cursor,
-        limit: pageSize,
-      );
+      final page = _includeNetworkHistory
+          ? await _repository.loadMessages(
+              conversationId,
+              kind: kind,
+              cursor: _cursor,
+              limit: pageSize,
+            )
+          : await _repository.loadLocalMessages(
+              conversationId,
+              kind: kind,
+              cursor: _cursor,
+              limit: pageSize,
+            );
       if (isDisposed) return 0;
       final existingIds = _messages.map((message) => message.id).toSet();
       final existingClientIds = _messages
@@ -194,7 +246,7 @@ class ConversationViewModel extends ViewModel {
       _messages = [...older, ..._messages];
       _cursor = page.cursor;
       _hasMore = page.hasMore && older.isNotEmpty;
-      _prefetchAttachments(older);
+      unawaited(_prefetchAttachments(older));
       notifyListeners();
       return older.length;
     } catch (error) {
@@ -514,21 +566,43 @@ class ConversationViewModel extends ViewModel {
     return downloadAttachment(message);
   }
 
+  /// Resolves image files that are already on this device before the first
+  /// paint. A server page has no local path, so painting it immediately shows
+  /// the undownloaded placeholder until the thumbnail call returns.
+  Future<void> _warmCachedImages() async {
+    final images = _messages.where(
+      (message) => message.content is ImageMessageContent,
+    );
+    if (images.isEmpty) return;
+    _suppressAttachmentNotify++;
+    try {
+      await _prefetchAttachments(images)
+          .timeout(const Duration(milliseconds: 800), onTimeout: () {});
+    } catch (_) {
+      // A slow download must not block the rest of the timeline.
+    } finally {
+      _suppressAttachmentNotify--;
+    }
+  }
+
   /// Pre-downloads attachments so images render and voice messages play
   /// without a manual trigger. Failures stay silent and keep the manual path.
-  void _prefetchAttachments(Iterable<ChatMessage> messages) {
+  Future<void> _prefetchAttachments(Iterable<ChatMessage> messages) {
+    final pending = <Future<void>>[];
     for (final message in messages) {
       if (message.content is! ImageMessageContent &&
           message.content is! VoiceMessageContent) {
         continue;
       }
       if (!_prefetching.add(message.id)) continue;
-      if (message.content is ImageMessageContent) {
-        unawaited(_loadImage(message));
-      } else {
-        unawaited(_loadVoice(message));
-      }
+      pending.add(
+        message.content is ImageMessageContent
+            ? _loadImage(message)
+            : _loadVoice(message),
+      );
     }
+    if (pending.isEmpty) return Future<void>.value();
+    return Future.wait(pending);
   }
 
   /// A cached path only counts when the file still exists on this device;
@@ -606,6 +680,12 @@ class ConversationViewModel extends ViewModel {
     final index = _messages.indexWhere((item) => item.id == messageId);
     if (index == -1) return;
     final current = _messages[index];
+    final nextLocal = localPath ?? current.localPath;
+    final nextThumbnail = thumbnailLocalPath ?? current.thumbnailLocalPath;
+    if (nextLocal == current.localPath &&
+        nextThumbnail == current.thumbnailLocalPath) {
+      return;
+    }
     _replaceAt(
       index,
       current.copyWith(
@@ -631,7 +711,7 @@ class ConversationViewModel extends ViewModel {
 
     if (index == -1) {
       _messages = [..._messages, message];
-      _prefetchAttachments([message]);
+      unawaited(_prefetchAttachments([message]));
       notifyListeners();
     } else {
       final current = _messages[index];
@@ -671,7 +751,7 @@ class ConversationViewModel extends ViewModel {
     final updated = [..._messages];
     updated[index] = message;
     _messages = updated;
-    notifyListeners();
+    if (_suppressAttachmentNotify == 0) notifyListeners();
   }
 
   String _nextLocalId() =>

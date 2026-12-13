@@ -450,6 +450,230 @@ void main() {
       expect(viewModel.messages.single.clientId, 'queued-1');
     });
 
+    test(
+      'does not flash a duplicate when cache holds both send copies',
+      () async {
+        final repository = FakeChatRepository();
+        addTearDown(repository.dispose);
+        final local = ChatMessage(
+          id: 'local-1',
+          conversationId: 'peer',
+          senderId: 'me',
+          text: 'hello',
+          sentAt: DateTime(2026, 1, 1, 10),
+          deliveryState: ChatMessageDeliveryState.sending,
+          isOutgoing: true,
+          clientId: 'local-1',
+        );
+        final server = local.copyWith(
+          id: 'server-1',
+          deliveryState: ChatMessageDeliveryState.sent,
+        );
+        repository.cachedHistory['peer'] = [local, server];
+        repository.history['peer'] = [server];
+        final viewModel = ConversationViewModel(
+          repository,
+          FakeOutboxRepository(),
+          conversationId: 'peer',
+          currentUserId: 'me',
+        );
+        addTearDown(viewModel.dispose);
+        final counts = <int>[];
+        viewModel.addListener(() => counts.add(viewModel.messages.length));
+
+        await viewModel.loadInitial();
+
+        expect(counts, isNot(contains(2)));
+        expect(viewModel.messages, hasLength(1));
+        expect(viewModel.messages.single.id, 'server-1');
+      },
+    );
+
+    test(
+      'does not replace a cached image path with an empty server copy',
+      () async {
+        final repository = FakeChatRepository();
+        addTearDown(repository.dispose);
+        final cached = ChatMessage(
+          id: 'image-1',
+          conversationId: 'peer',
+          senderId: 'me',
+          text: '',
+          sentAt: DateTime(2026),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: true,
+          kind: ChatMessageKind.image,
+          localPath: '/local/cat.jpg',
+          clientId: 'local-1',
+        );
+        repository.cachedHistory['peer'] = [cached];
+        repository.history['peer'] = [
+          cached.copyWith(content: const ImageMessageContent()),
+        ];
+        final viewModel = ConversationViewModel(
+          repository,
+          FakeOutboxRepository(),
+          conversationId: 'peer',
+          currentUserId: 'me',
+        );
+        addTearDown(viewModel.dispose);
+        final paths = <String?>[];
+        viewModel.addListener(() {
+          if (viewModel.messages.isEmpty) return;
+          paths.add(viewModel.messages.single.localPath);
+        });
+
+        await viewModel.loadInitial();
+
+        expect(paths, isNotEmpty);
+        expect(paths, everyElement('/local/cat.jpg'));
+        expect(viewModel.messages.single.localPath, '/local/cat.jpg');
+      },
+    );
+
+    test('does not repaint when the network page matches the cache', () async {
+      final repository = FakeChatRepository();
+      addTearDown(repository.dispose);
+      final message = ChatMessage(
+        id: 'm-1',
+        conversationId: 'peer',
+        senderId: 'peer',
+        text: 'hello',
+        sentAt: DateTime(2026),
+        deliveryState: ChatMessageDeliveryState.sent,
+        isOutgoing: false,
+      );
+      repository.cachedHistory['peer'] = [message];
+      repository.history['peer'] = [message];
+      final viewModel = ConversationViewModel(
+        repository,
+        FakeOutboxRepository(),
+        conversationId: 'peer',
+        currentUserId: 'me',
+      );
+      addTearDown(viewModel.dispose);
+      var settled = 0;
+      viewModel.addListener(() {
+        if (!viewModel.isLoading && viewModel.messages.isNotEmpty) settled++;
+      });
+
+      await viewModel.loadInitial();
+      await pumpEventQueue();
+
+      expect(settled, 1);
+      expect(viewModel.messages.single.text, 'hello');
+    });
+
+    test(
+      'keeps the painted cache when network history has a different timestamp',
+      () async {
+        final repository = FakeChatRepository();
+        addTearDown(repository.dispose);
+        final cached = ChatMessage(
+          id: 'm-1',
+          conversationId: 'peer',
+          senderId: 'peer',
+          text: 'hello',
+          sentAt: DateTime(2026, 1, 1, 10),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: false,
+        );
+        repository.cachedHistory['peer'] = [cached];
+        repository.history['peer'] = [
+          cached.copyWith(sentAt: DateTime(2026, 1, 1, 10, 0, 2)),
+        ];
+        final viewModel = ConversationViewModel(
+          repository,
+          FakeOutboxRepository(),
+          conversationId: 'peer',
+          currentUserId: 'me',
+          settings: FakeAppSettings(showHistory: true),
+        );
+        addTearDown(viewModel.dispose);
+        var settled = 0;
+        viewModel.addListener(() {
+          if (!viewModel.isLoading && viewModel.messages.isNotEmpty) {
+            settled++;
+          }
+        });
+
+        await viewModel.loadInitial();
+        await pumpEventQueue();
+
+        expect(settled, 1);
+        expect(viewModel.messages.single.sentAt, cached.sentAt);
+        expect(repository.loadMessagesCalls, 1);
+      },
+    );
+
+    test('appends a network message that is not in the local cache', () async {
+      final repository = FakeChatRepository();
+      addTearDown(repository.dispose);
+      final cached = ChatMessage(
+        id: 'm-1',
+        conversationId: 'peer',
+        senderId: 'peer',
+        text: 'hello',
+        sentAt: DateTime(2026, 1, 1, 10),
+        deliveryState: ChatMessageDeliveryState.sent,
+        isOutgoing: false,
+      );
+      final newer = ChatMessage(
+        id: 'm-2',
+        conversationId: 'peer',
+        senderId: 'peer',
+        text: 'again',
+        sentAt: DateTime(2026, 1, 1, 11),
+        deliveryState: ChatMessageDeliveryState.sent,
+        isOutgoing: false,
+      );
+      repository.cachedHistory['peer'] = [cached];
+      repository.history['peer'] = [cached, newer];
+      final viewModel = ConversationViewModel(
+        repository,
+        FakeOutboxRepository(),
+        conversationId: 'peer',
+        currentUserId: 'me',
+        settings: FakeAppSettings(showHistory: true),
+      );
+      addTearDown(viewModel.dispose);
+
+      await viewModel.loadInitial();
+
+      expect(viewModel.messages.map((message) => message.id), ['m-1', 'm-2']);
+      expect(viewModel.messages.first.sentAt, cached.sentAt);
+    });
+
+    test('shows SDK local messages when network history is off and the app cache is empty', () async {
+      final repository = FakeChatRepository();
+      addTearDown(repository.dispose);
+      repository.localHistory['peer'] = [
+        ChatMessage(
+          id: 'local-sdk-1',
+          conversationId: 'peer',
+          senderId: 'admin',
+          text: 'hello from admin',
+          sentAt: DateTime(2026, 1, 1, 9),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: false,
+        ),
+      ];
+      final viewModel = ConversationViewModel(
+        repository,
+        FakeOutboxRepository(),
+        conversationId: 'peer',
+        currentUserId: 'me',
+        settings: FakeAppSettings(showHistory: false),
+      );
+      addTearDown(viewModel.dispose);
+
+      await viewModel.loadInitial();
+
+      expect(repository.loadMessagesCalls, 0);
+      expect(repository.loadLocalMessagesCalls, 1);
+      expect(viewModel.messages.single.text, 'hello from admin');
+    });
+
     test('uses cached history without network when disabled', () async {
       final repository = FakeChatRepository();
       addTearDown(repository.dispose);

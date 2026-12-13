@@ -37,6 +37,13 @@ class AgoraChatPlatform {
     int limit = 30,
   }) async => const ChatMessagePage(items: [], cursor: null, hasMore: false);
 
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async => const ChatMessagePage(items: [], cursor: null, hasMore: false);
+
   Future<ChatMessage> sendText(
     String conversationId,
     String text, {
@@ -86,6 +93,11 @@ class AgoraChatPlatform {
 
   Future<String?> downloadThumbnail(String messageId) =>
       Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
+
+  Future<List<ChatMessage>> withLocalAttachmentPaths(
+    String conversationId,
+    List<ChatMessage> messages,
+  ) async => messages;
 
   Future<void> deleteMessage(
     String conversationId,

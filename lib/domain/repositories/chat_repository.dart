@@ -17,6 +17,14 @@ abstract interface class ChatRepository {
     String conversationId, {
     int limit = 30,
   });
+
+  /// SDK messages already saved on this device, without a server history fetch.
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  });
   Future<ChatMessage> sendText(
     String conversationId,
     String text, {

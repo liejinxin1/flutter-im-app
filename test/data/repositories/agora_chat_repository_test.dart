@@ -210,6 +210,9 @@ void main() {
 
     expect(service.imageSends, 1);
     expect(service.customSends, 0);
+    final cached = await hybrid.loadCachedMessages('peer');
+    expect(cached.items.single.localPath, '/tmp/photo.jpg');
+    expect(cached.items.single.kind, ChatMessageKind.image);
   });
 
   test('hybrid attachment uses custom envelope after OSS upload', () async {
@@ -298,6 +301,14 @@ class _FakeChatService extends AgoraChatService {
     if (failLoads) throw Exception('offline');
     return conversations;
   }
+
+  @override
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async => const ChatMessagePage(items: [], cursor: null, hasMore: false);
 
   @override
   Future<ChatMessagePage> loadMessages(
@@ -391,6 +402,12 @@ class _FakeChatService extends AgoraChatService {
   @override
   Future<String?> downloadThumbnail(String messageId) async =>
       '/cache/thumb.jpg';
+
+  @override
+  Future<List<ChatMessage>> withLocalAttachmentPaths(
+    String conversationId,
+    List<ChatMessage> messages,
+  ) async => messages;
 
   @override
   Future<void> deleteMessage(

@@ -201,6 +201,18 @@ class PreviewChatRepository implements ChatRepository {
   );
 
   @override
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async => ChatMessagePage(
+    items: _history[conversationId] ?? const [],
+    cursor: null,
+    hasMore: false,
+  );
+
+  @override
   Future<ChatMessage> sendText(
     String conversationId,
     String text, {

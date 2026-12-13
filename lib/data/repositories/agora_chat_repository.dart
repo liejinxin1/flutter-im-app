@@ -82,7 +82,49 @@ class AgoraChatRepository implements ChatRepository {
       conversationId,
       limit: limit,
     );
-    return ChatMessagePage(items: page.items, cursor: null, hasMore: false);
+    var items = page.items;
+    try {
+      items = await _service.withLocalAttachmentPaths(conversationId, items);
+    } catch (_) {
+      items = page.items;
+    }
+    if (_attachmentPathsChanged(page.items, items)) {
+      unawaited(_cache.saveMessages(userId, conversationId, items));
+      for (final message in items) {
+        unawaited(_rememberAttachment(userId, message));
+      }
+    }
+    return ChatMessagePage(items: items, cursor: null, hasMore: false);
+  }
+
+  @override
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async {
+    final userId = _service.currentUserId ?? '';
+    final page = await _service.loadLocalMessages(
+      conversationId,
+      kind: kind,
+      cursor: cursor,
+      limit: limit,
+    );
+    final withPaths = await _cache.mergeAttachmentPaths(userId, page.items);
+    final items = await _cache.applyOverrides(
+      userId,
+      conversationId,
+      withPaths,
+    );
+    if (userId.isNotEmpty && items.isNotEmpty) {
+      unawaited(_cache.saveMessages(userId, conversationId, items));
+    }
+    return ChatMessagePage(
+      items: items,
+      cursor: page.cursor,
+      hasMore: page.hasMore,
+    );
   }
 
   @override
@@ -212,9 +254,14 @@ class AgoraChatRepository implements ChatRepository {
         kind: kind,
         clientId: clientId,
       );
+      final remembered = sent.copyWith(
+        clientId: sent.clientId ?? clientId,
+        content: mergeChatMessageContent(content, sent.content),
+      );
       await _removeOutbox(userId, clientId);
-      await _cacheMessage(userId, sent);
-      return sent;
+      await _cacheMessage(userId, remembered);
+      await _rememberAttachment(userId, remembered);
+      return remembered;
     });
   }
 
@@ -430,10 +477,11 @@ class AgoraChatRepository implements ChatRepository {
   Future<String?> downloadAttachment(ChatMessage message) async {
     final path = await _service.downloadAttachment(message.id);
     if (path != null && path.isNotEmpty) {
-      await _cache.saveAttachmentPath(
+      await _rememberAttachment(
         _service.currentUserId ?? '',
-        message.id,
-        localPath: path,
+        message.copyWith(
+          content: message.content.withAttachmentPaths(localPath: path),
+        ),
       );
     }
     return path;
@@ -443,13 +491,48 @@ class AgoraChatRepository implements ChatRepository {
   Future<String?> downloadThumbnail(ChatMessage message) async {
     final path = await _service.downloadThumbnail(message.id);
     if (path != null && path.isNotEmpty) {
-      await _cache.saveAttachmentPath(
+      await _rememberAttachment(
         _service.currentUserId ?? '',
-        message.id,
-        thumbnailLocalPath: path,
+        message.copyWith(
+          content: message.content.withAttachmentPaths(
+            thumbnailLocalPath: path,
+          ),
+        ),
       );
     }
     return path;
+  }
+
+  Future<void> _rememberAttachment(String userId, ChatMessage message) async {
+    await _cache.saveAttachmentPath(
+      userId,
+      message.id,
+      localPath: message.localPath,
+      thumbnailLocalPath: message.thumbnailLocalPath,
+    );
+    final clientId = message.clientId;
+    if (clientId != null && clientId.isNotEmpty && clientId != message.id) {
+      await _cache.saveAttachmentPath(
+        userId,
+        clientId,
+        localPath: message.localPath,
+        thumbnailLocalPath: message.thumbnailLocalPath,
+      );
+    }
+  }
+
+  bool _attachmentPathsChanged(
+    List<ChatMessage> before,
+    List<ChatMessage> after,
+  ) {
+    if (before.length != after.length) return true;
+    for (var index = 0; index < before.length; index++) {
+      if (before[index].localPath != after[index].localPath ||
+          before[index].thumbnailLocalPath != after[index].thumbnailLocalPath) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override

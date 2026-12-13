@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../domain/models/chat_conversation.dart';
 import '../../domain/models/chat_message.dart';
+import '../../domain/models/chat_message_dedupe.dart';
 import '../../domain/services/local_store.dart';
 import 'chat_message_store.dart';
 
@@ -76,7 +77,12 @@ class ChatCache {
       return const ChatMessagePage(items: [], cursor: null, hasMore: false);
     }
     try {
-      final items = await _messages.load(userId, conversationId, limit: limit);
+      final items = await mergeAttachmentPaths(
+        userId,
+        dedupeChatMessages(
+          await _messages.load(userId, conversationId, limit: limit),
+        ),
+      );
       return ChatMessagePage(
         items: await _applyOverrides(userId, conversationId, items),
         cursor: null,
@@ -94,7 +100,20 @@ class ChatCache {
   ) async {
     if (userId.isEmpty) return;
     try {
-      final visible = await _applyOverrides(userId, conversationId, messages);
+      final existing = await _messages.load(userId, conversationId, limit: 200);
+      final merged = await mergeAttachmentPaths(
+        userId,
+        dedupeChatMessages([...existing, ...messages]),
+      );
+      final visible = await _applyOverrides(userId, conversationId, merged);
+      final keptIds = visible.map((message) => message.id).toSet();
+      final dropped = <String>{
+        for (final message in [...existing, ...messages])
+          if (!keptIds.contains(message.id)) message.id,
+      };
+      if (dropped.isNotEmpty) {
+        await _messages.remove(userId, conversationId, dropped);
+      }
       await _messages.save(userId, conversationId, visible);
     } catch (_) {
       // A cache write must never fail sending/loading.
@@ -234,12 +253,20 @@ class ChatCache {
     if (paths.isEmpty) return messages;
     return messages
         .map((message) {
-          final cached = paths[message.id];
-          if (cached == null) return message;
-          final localPath = _nonEmpty(message.localPath) ?? cached['localPath'];
+          final byId = paths[message.id];
+          final clientId = message.clientId;
+          final byClient = clientId == null || clientId.isEmpty
+              ? null
+              : paths[clientId];
+          if (byId == null && byClient == null) return message;
+          final localPath =
+              _nonEmpty(message.localPath) ??
+              byId?['localPath'] ??
+              byClient?['localPath'];
           final thumbnailLocalPath =
               _nonEmpty(message.thumbnailLocalPath) ??
-              cached['thumbnailLocalPath'];
+              byId?['thumbnailLocalPath'] ??
+              byClient?['thumbnailLocalPath'];
           if (localPath == message.localPath &&
               thumbnailLocalPath == message.thumbnailLocalPath) {
             return message;

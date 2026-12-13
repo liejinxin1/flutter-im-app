@@ -28,6 +28,8 @@ class FakeChatRepository implements ChatRepository {
 
   List<ChatConversation> conversationItems = const [];
   final Map<String, List<ChatMessage>> history = {};
+  final Map<String, List<ChatMessage>> cachedHistory = {};
+  final Map<String, List<ChatMessage>> localHistory = {};
   bool loadConversationsFails = false;
   bool loadMessagesFails = false;
   bool sendTextFails = false;
@@ -37,6 +39,7 @@ class FakeChatRepository implements ChatRepository {
   int sendFileCalls = 0;
   String? lastSentFileName;
   int loadMessagesCalls = 0;
+  int loadLocalMessagesCalls = 0;
   int markReadCalls = 0;
   int flushOutboxCalls = 0;
   String? downloadResult;
@@ -86,12 +89,36 @@ class FakeChatRepository implements ChatRepository {
     String conversationId, {
     int limit = 30,
   }) async {
-    final all = history[conversationId] ?? const <ChatMessage>[];
+    final all =
+        cachedHistory[conversationId] ??
+        history[conversationId] ??
+        const <ChatMessage>[];
     final start = all.length > limit ? all.length - limit : 0;
     return ChatMessagePage(
       items: all.sublist(start),
       cursor: null,
       hasMore: false,
+    );
+  }
+
+  @override
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async {
+    loadLocalMessagesCalls++;
+    final all = localHistory[conversationId] ?? const <ChatMessage>[];
+    final end = cursor == null
+        ? all.length
+        : all.indexWhere((message) => message.id == cursor);
+    final resolvedEnd = end < 0 ? all.length : end;
+    final start = (resolvedEnd - limit).clamp(0, resolvedEnd).toInt();
+    return ChatMessagePage(
+      items: all.sublist(start, resolvedEnd),
+      cursor: start > 0 ? all[start].id : null,
+      hasMore: start > 0,
     );
   }
 

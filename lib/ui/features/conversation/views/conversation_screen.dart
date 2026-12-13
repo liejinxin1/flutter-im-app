@@ -150,6 +150,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final added = messageCount - _lastMessageCount;
     final latestId = messages.isEmpty ? null : messages.last.id;
     final latestChanged = latestId != null && latestId != _lastMessageId;
+    final wasEmpty = _lastMessageCount == 0;
     _lastMessageCount = messageCount;
     _lastMessageId = latestId;
     if (added <= 0) return;
@@ -158,7 +159,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
       if (_unseenMessages != 0) {
         setState(() => _unseenMessages = 0);
       }
-      _scrollToBottomSoon();
+      // The first page starts at the top of the scroll view. Jump once instead
+      // of animating, so the bubbles don't slide and then jump again.
+      _scrollToBottomSoon(animate: !wasEmpty);
       return;
     }
     if (!latestChanged) return;

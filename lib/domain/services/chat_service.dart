@@ -47,6 +47,17 @@ abstract interface class ChatService implements UserDirectory {
     int limit = 30,
   });
 
+  /// Messages already stored by the SDK on this device.
+  ///
+  /// This does not request server history. The conversation list reads the
+  /// same store, so a chat can still open after network history is turned off.
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  });
+
   Future<ChatMessage> sendText(
     String conversationId,
     String text, {
@@ -90,6 +101,16 @@ abstract interface class ChatService implements UserDirectory {
 
   Future<String?> downloadAttachment(String messageId);
   Future<String?> downloadThumbnail(String messageId);
+
+  /// Copies file paths from the backend's local message store onto [messages].
+  ///
+  /// Server history does not include files already downloaded on this device.
+  /// The local store does, and the first paint needs those paths before the
+  /// network page arrives.
+  Future<List<ChatMessage>> withLocalAttachmentPaths(
+    String conversationId,
+    List<ChatMessage> messages,
+  );
   Future<void> deleteMessage(
     String conversationId,
     String messageId, {

@@ -1,4 +1,5 @@
 import 'package:agora_im_flutter/data/local/chat_cache.dart';
+import 'package:agora_im_flutter/data/local/chat_message_store.dart';
 import 'package:agora_im_flutter/domain/models/chat_conversation.dart';
 import 'package:agora_im_flutter/domain/models/chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,6 +159,132 @@ void main() {
       expect((await cache.loadMessages('bob', 'peer')).items, isEmpty);
     });
 
+    test(
+      'collapses a local send and the server copy that share a clientId',
+      () async {
+        final store = MemoryLocalStore();
+        final messages = _UpsertMessageStore();
+        final cache = ChatCache(store, messageStore: messages);
+        final local = ChatMessage(
+          id: 'local-1',
+          conversationId: 'peer',
+          senderId: 'alice',
+          text: 'hello',
+          sentAt: DateTime(2026, 1, 1, 10),
+          deliveryState: ChatMessageDeliveryState.sending,
+          isOutgoing: true,
+          clientId: 'local-1',
+        );
+        final server = ChatMessage(
+          id: 'server-1',
+          conversationId: 'peer',
+          senderId: 'alice',
+          text: 'hello',
+          sentAt: DateTime(2026, 1, 1, 10, 0, 1),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: true,
+          clientId: 'local-1',
+        );
+
+        await cache.saveMessages('alice', 'peer', [local]);
+        await cache.saveMessages('alice', 'peer', [server]);
+
+        final page = await cache.loadMessages('alice', 'peer');
+        expect(page.items.map((message) => message.id), ['server-1']);
+        expect(messages.removed, contains('local-1'));
+      },
+    );
+
+    test('keeps a picked image path when the server copy has none', () async {
+      final store = MemoryLocalStore();
+      final cache = ChatCache(store);
+      final local = ChatMessage(
+        id: 'local-1',
+        conversationId: 'peer',
+        senderId: 'alice',
+        text: '',
+        sentAt: DateTime(2026, 1, 1, 10),
+        deliveryState: ChatMessageDeliveryState.sending,
+        isOutgoing: true,
+        kind: ChatMessageKind.image,
+        localPath: '/tmp/photo.jpg',
+        clientId: 'local-1',
+      );
+      final server = ChatMessage(
+        id: 'server-1',
+        conversationId: 'peer',
+        senderId: 'alice',
+        text: '',
+        sentAt: DateTime(2026, 1, 1, 10, 0, 1),
+        deliveryState: ChatMessageDeliveryState.sent,
+        isOutgoing: true,
+        kind: ChatMessageKind.image,
+        clientId: 'local-1',
+      );
+
+      await cache.saveMessages('alice', 'peer', [local]);
+      await cache.saveMessages('alice', 'peer', [server]);
+
+      final page = await cache.loadMessages('alice', 'peer');
+      expect(page.items.single.id, 'server-1');
+      expect(page.items.single.localPath, '/tmp/photo.jpg');
+    });
+
+    test('restores a path saved under the optimistic client id', () async {
+      final store = MemoryLocalStore();
+      final cache = ChatCache(store);
+      await cache.saveAttachmentPath(
+        'alice',
+        'local-1',
+        thumbnailLocalPath: '/cache/thumb.jpg',
+      );
+      await cache.saveMessages('alice', 'peer', [
+        ChatMessage(
+          id: 'server-1',
+          conversationId: 'peer',
+          senderId: 'alice',
+          text: '',
+          sentAt: DateTime(2026),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: true,
+          kind: ChatMessageKind.image,
+          clientId: 'local-1',
+        ),
+      ]);
+
+      final page = await cache.loadMessages('alice', 'peer');
+
+      expect(page.items.single.thumbnailLocalPath, '/cache/thumb.jpg');
+    });
+
+    test('returns a saved local image path on the next cache read', () async {
+      final store = MemoryLocalStore();
+      final cache = ChatCache(store);
+      await cache.saveMessages('alice', 'peer', [
+        ChatMessage(
+          id: 'image-1',
+          conversationId: 'peer',
+          senderId: 'peer',
+          text: '',
+          sentAt: DateTime(2026),
+          deliveryState: ChatMessageDeliveryState.sent,
+          isOutgoing: false,
+          kind: ChatMessageKind.image,
+        ),
+      ]);
+      await cache.saveAttachmentPath(
+        'alice',
+        'image-1',
+        localPath: '/cache/full.jpg',
+        thumbnailLocalPath: '/cache/thumb.jpg',
+      );
+
+      final page = await cache.loadMessages('alice', 'peer');
+
+      expect(page.items.single.localPath, '/cache/full.jpg');
+      expect(page.items.single.thumbnailLocalPath, '/cache/thumb.jpg');
+    });
+
     test('restores attachment paths merged into reloaded messages', () async {
       final store = MemoryLocalStore();
       final cache = ChatCache(store);
@@ -194,4 +321,47 @@ void main() {
       expect(await cache.loadAttachmentPaths('bob'), isEmpty);
     });
   });
+}
+
+class _UpsertMessageStore implements ChatMessageStore {
+  final Map<String, ChatMessage> messages = {};
+  final List<String> removed = [];
+
+  @override
+  Future<List<ChatMessage>> load(
+    String userId,
+    String conversationId, {
+    int limit = 60,
+  }) async {
+    final items = messages.values.toList()
+      ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    final start = items.length > limit ? items.length - limit : 0;
+    return items.sublist(start);
+  }
+
+  @override
+  Future<void> save(
+    String userId,
+    String conversationId,
+    List<ChatMessage> messages,
+  ) async {
+    for (final message in messages) {
+      this.messages[message.id] = message;
+    }
+  }
+
+  @override
+  Future<void> remove(
+    String userId,
+    String conversationId,
+    Set<String> messageIds,
+  ) async {
+    removed.addAll(messageIds);
+    messages.removeWhere((id, _) => messageIds.contains(id));
+  }
+
+  @override
+  Future<void> clear(String userId, String conversationId) async {
+    messages.clear();
+  }
 }

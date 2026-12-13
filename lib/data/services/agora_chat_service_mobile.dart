@@ -329,6 +329,51 @@ class AgoraChatPlatform {
     );
   }
 
+  /// Reads the SDK's on-device database. The inbox preview comes from here,
+  /// and it must stay available when server history is turned off.
+  Future<domain.ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    domain.ChatConversationKind kind = domain.ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) async {
+    final conversation = await ChatClient.getInstance.chatManager
+        .getConversation(
+          conversationId,
+          type: _conversationType(kind),
+          createIfNeed: false,
+        );
+    if (conversation == null) {
+      return const domain.ChatMessagePage(
+        items: [],
+        cursor: null,
+        hasMore: false,
+      );
+    }
+    final pageSize = limit.clamp(1, 50);
+    final messages = await conversation.loadMessages(
+      startMsgId: cursor ?? '',
+      loadCount: pageSize,
+      direction: ChatSearchDirection.Up,
+    );
+    final records = messages
+        .map(_mapMessage)
+        .whereType<domain.ChatMessage>()
+        .toList();
+    final merged = await _mergeLocalAttachmentPaths(records, conversationId);
+    merged.sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    return domain.ChatMessagePage(
+      items: merged,
+      cursor: merged.isEmpty ? null : merged.first.id,
+      hasMore: messages.length >= pageSize,
+    );
+  }
+
+  Future<List<domain.ChatMessage>> withLocalAttachmentPaths(
+    String conversationId,
+    List<domain.ChatMessage> messages,
+  ) => _mergeLocalAttachmentPaths(messages, conversationId);
+
   /// Server history never includes downloaded file paths. Overlay the locally
   /// stored copies so attachments downloaded earlier stay visible.
   Future<List<domain.ChatMessage>> _mergeLocalAttachmentPaths(

@@ -102,6 +102,23 @@ class AgoraChatService implements UserDirectory, ChatService {
         );
 
   @override
+  Future<ChatMessagePage> loadLocalMessages(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+    String? cursor,
+    int limit = 30,
+  }) => !isSupported
+      ? Future.value(
+          const ChatMessagePage(items: [], cursor: null, hasMore: false),
+        )
+      : platform.loadLocalMessages(
+          conversationId,
+          kind: kind,
+          cursor: cursor,
+          limit: limit,
+        );
+
+  @override
   Future<ChatMessage> sendText(
     String conversationId,
     String text, {
@@ -199,6 +216,15 @@ class AgoraChatService implements UserDirectory, ChatService {
   Future<String?> downloadThumbnail(String messageId) {
     if (!isSupported) throw UnsupportedError('Agora Chat 仅支持 Android/iOS。');
     return platform.downloadThumbnail(messageId);
+  }
+
+  @override
+  Future<List<ChatMessage>> withLocalAttachmentPaths(
+    String conversationId,
+    List<ChatMessage> messages,
+  ) {
+    if (!isSupported || messages.isEmpty) return Future.value(messages);
+    return platform.withLocalAttachmentPaths(conversationId, messages);
   }
 
   @override

@@ -428,28 +428,30 @@ ChatMessageContent mergeChatMessageContent(
   return switch (update) {
     TextMessageContent(:final text) => text.isEmpty ? current : update,
     ImageMessageContent() => update.withAttachmentPaths(
-      localPath: update.localPath ?? currentPath,
-      thumbnailLocalPath: update.thumbnailLocalPath ?? currentThumbnail,
+      localPath: _present(update.localPath) ?? _present(currentPath),
+      thumbnailLocalPath:
+          _present(update.thumbnailLocalPath) ?? _present(currentThumbnail),
     ),
     VoiceMessageContent(:final durationSeconds) => VoiceMessageContent(
-      localPath: update.localPath ?? currentPath,
-      remotePath: update.remotePath ?? currentRemotePath,
-      secret: update.secret ?? currentSecret,
+      localPath: _present(update.localPath) ?? _present(currentPath),
+      remotePath: _present(update.remotePath) ?? _present(currentRemotePath),
+      secret: _present(update.secret) ?? _present(currentSecret),
       durationSeconds: durationSeconds > 0 ? durationSeconds : currentDuration,
     ),
     FileMessageContent() => FileMessageContent(
       fileName: update.fileName,
       fileSizeBytes: update.fileSizeBytes,
       mimeType: update.mimeType,
-      localPath: update.localPath ?? currentPath,
-      remotePath: update.remotePath ?? currentRemotePath,
-      secret: update.secret ?? currentSecret,
+      localPath: _present(update.localPath) ?? _present(currentPath),
+      remotePath: _present(update.remotePath) ?? _present(currentRemotePath),
+      secret: _present(update.secret) ?? _present(currentSecret),
     ),
     VideoMessageContent(:final durationSeconds) => VideoMessageContent(
-      localPath: update.localPath ?? currentPath,
-      remotePath: update.remotePath ?? currentRemotePath,
-      secret: update.secret ?? currentSecret,
-      thumbnailLocalPath: update.thumbnailLocalPath ?? currentThumbnail,
+      localPath: _present(update.localPath) ?? _present(currentPath),
+      remotePath: _present(update.remotePath) ?? _present(currentRemotePath),
+      secret: _present(update.secret) ?? _present(currentSecret),
+      thumbnailLocalPath:
+          _present(update.thumbnailLocalPath) ?? _present(currentThumbnail),
       durationSeconds: durationSeconds > 0 ? durationSeconds : currentDuration,
       width: update.width,
       height: update.height,
@@ -457,3 +459,6 @@ ChatMessageContent mergeChatMessageContent(
     _ => update,
   };
 }
+
+String? _present(String? value) =>
+    value == null || value.isEmpty ? null : value;
