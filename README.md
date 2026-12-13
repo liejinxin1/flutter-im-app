@@ -5,6 +5,20 @@
 > 开源地址：https://github.com/liejinxin1/flutter-im-app  
 > **本项目不包含可用的 Agora AppKey，运行前请先看下方“替换成你自己的 AppKey”。**
 
+## 界面预览
+
+真机截图放在 [ext/](ext/)。
+
+| 会话列表 | 单聊 | 附件面板 |
+| --- | --- | --- |
+| <img src="ext/chats.png" width="220" alt="会话列表" /> | <img src="ext/conversation.png" width="220" alt="单聊消息" /> | <img src="ext/attachments.png" width="220" alt="附件面板" /> |
+| 单聊会话、最后一条预览和未读连接状态 | 文字、图片消息和已读状态 | Camera、录音、联系人、相册、位置、文件 |
+
+| 语音录制 | 个人资料 | 群组 |
+| --- | --- | --- |
+| <img src="ext/voice.png" width="220" alt="语音录制" /> | <img src="ext/profile.png" width="220" alt="个人资料" /> | <img src="ext/groups.png" width="220" alt="群组列表" /> |
+| 录音条：取消、暂停、波形和发送 | 昵称、手机号、性别、生日、邮箱 | 群会话列表和最后一条消息 |
+
 ## 项目简介
 
 这个项目适合作为 Flutter IM 的工程化起点，而不是单文件示例。它重点解决：
