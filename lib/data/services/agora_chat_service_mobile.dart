@@ -614,6 +614,20 @@ class AgoraChatPlatform {
   Future<void> recallMessage(String messageId) =>
       ChatClient.getInstance.chatManager.recallMessage(messageId);
 
+  Future<void> clearConversation(
+    String conversationId, {
+    domain.ChatConversationKind kind = domain.ChatConversationKind.direct,
+  }) async {
+    final manager = ChatClient.getInstance.chatManager;
+    final conversation = await manager.getConversation(
+      conversationId,
+      type: _conversationType(kind),
+      createIfNeed: false,
+    );
+    await conversation?.deleteAllMessages();
+    await manager.deleteConversation(conversationId, deleteMessages: true);
+  }
+
   void _handleMessageRecalls(List<RecallMessageInfo> infos) {
     final currentUserId = ChatClient.getInstance.currentUserId;
     for (final info in infos) {
@@ -729,6 +743,21 @@ class AgoraChatPlatform {
       .getInstance
       .contactManager
       .setContactRemark(userId: userId, remark: remark);
+
+  Future<void> deleteContact(String userId) =>
+      ChatClient.getInstance.contactManager.deleteContact(userId);
+
+  Future<Set<String>> loadBlockedUserIds() async {
+    final ids = await ChatClient.getInstance.contactManager.fetchBlockIds();
+    return ids.toSet();
+  }
+
+  Future<void> setUserBlocked(String userId, bool blocked) {
+    final manager = ChatClient.getInstance.contactManager;
+    return blocked
+        ? manager.addUserToBlockList(userId)
+        : manager.removeUserFromBlockList(userId);
+  }
 
   Future<void> acceptGroupInvitation(String groupId, String inviter) async {
     final client = ChatClient.getInstance;

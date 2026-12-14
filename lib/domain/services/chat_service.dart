@@ -118,6 +118,12 @@ abstract interface class ChatService implements UserDirectory {
   });
   Future<void> recallMessage(String messageId);
 
+  /// Deletes every message of a conversation from the backend's local store.
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  });
+
   Future<void> markConversationRead(
     String conversationId, {
     ChatConversationKind kind = ChatConversationKind.direct,
@@ -134,6 +140,11 @@ abstract interface class ChatService implements UserDirectory {
   Future<void> acceptContactRequest(String userId);
   Future<void> declineContactRequest(String userId);
   Future<void> setContactRemark(String userId, String remark);
+
+  /// Removes the friendship and the backend's conversation with [userId].
+  Future<void> deleteContact(String userId);
+  Future<Set<String>> loadBlockedUserIds();
+  Future<void> setUserBlocked(String userId, bool blocked);
   Future<void> acceptGroupInvitation(String groupId, String inviter);
   Future<void> declineGroupInvitation(String groupId, String inviter);
   Future<String> createGroup({

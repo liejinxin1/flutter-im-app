@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../domain/models/group_member.dart';
 import '../../../../domain/models/group_mute_state.dart';
 import '../../../../domain/models/user_profile.dart';
 import '../../../../domain/repositories/contact_repository.dart';
 import '../../../../domain/repositories/group_repository.dart';
-import '../../../core/layout/app_layout.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/system_ui/app_system_ui.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/feature_page.dart';
 import '../../../core/widgets/user_avatar.dart';
 
 class GroupDetailScreen extends StatefulWidget {
@@ -230,176 +227,137 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final count = _members.isEmpty
         ? (widget.memberCount ?? 0)
         : _members.length;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppSystemUi.lightStatus,
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        bottomNavigationBar: const SystemNavBarInset(),
-        body: Column(
-          children: [
-            GradientHeader(
-              title: l10n.groupProfile,
-              leading: IconButton.filledTonal(
-                onPressed: () => Navigator.pop(context),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: .18),
+    return FeaturePage(
+      title: l10n.groupProfile,
+      onBack: () => Navigator.pop(context),
+      trailing: _canManage
+          ? PopupMenuButton<String>(
+              icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+              onSelected: (value) {
+                switch (value) {
+                  case 'name':
+                    _editName();
+                  case 'invite':
+                    _inviteMembers();
+                  case 'mute':
+                    _toggleAllMuted();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(value: 'name', child: Text(l10n.editGroupName)),
+                PopupMenuItem(value: 'invite', child: Text(l10n.inviteMembers)),
+                PopupMenuItem(
+                  value: 'mute',
+                  child: Text(_allMuted ? l10n.unmuteAll : l10n.muteAll),
                 ),
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              ),
-              trailing: _canManage
-                  ? PopupMenuButton<String>(
-                      icon: const Icon(
-                        Icons.more_horiz_rounded,
-                        color: Colors.white,
-                      ),
-                      onSelected: (value) {
-                        switch (value) {
-                          case 'name':
-                            _editName();
-                          case 'invite':
-                            _inviteMembers();
-                          case 'mute':
-                            _toggleAllMuted();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'name',
-                          child: Text(l10n.editGroupName),
-                        ),
-                        PopupMenuItem(
-                          value: 'invite',
-                          child: Text(l10n.inviteMembers),
-                        ),
-                        PopupMenuItem(
-                          value: 'mute',
-                          child: Text(
-                            _allMuted ? l10n.unmuteAll : l10n.muteAll,
-                          ),
-                        ),
-                      ],
-                    )
-                  : null,
-            ),
-            Expanded(
-              child: AppContentFrame(
-                maxWidth: 760,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+              ],
+            )
+          : null,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        children: [
+          Row(
+            children: [
+              UserAvatar(userId: widget.groupId, radius: 30),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        UserAvatar(userId: widget.groupId, radius: 30),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                l10n.groupMembers(count),
-                                style: const TextStyle(
-                                  color: AppColors.mutedText,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    if (_allMuted)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.danger.withValues(alpha: .08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.volume_off_rounded,
-                              size: 17,
-                              color: AppColors.danger,
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              l10n.allMembersMuted,
-                              style: const TextStyle(
-                                color: AppColors.danger,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     Text(
-                      l10n.groupMembersTitle,
+                      name,
                       style: const TextStyle(
+                        fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    if (_loading)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (_error != null)
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh),
-                          label: Text(_error!),
-                        ),
-                      )
-                    else
-                      for (final member in _members)
-                        _MemberTile(
-                          member: member,
-                          isMe: member.userId == widget.currentUserId,
-                          canManage: _canManage,
-                          isOwner: _isOwner,
-                          isMuted: _mutedUserIds.contains(member.userId),
-                          onOpen: widget.onOpenMember == null
-                              ? null
-                              : () => widget.onOpenMember!(member.userId),
-                          onRemove: () => _removeMember(member),
-                          onToggleAdmin: () => _setAdmin(member),
-                          onToggleMute: () => _toggleMemberMuted(member),
-                        ),
-                    if (_me != null && !_isOwner) ...[
-                      const SizedBox(height: 24),
-                      OutlinedButton.icon(
-                        onPressed: _leaveGroup,
-                        icon: const Icon(Icons.logout_rounded),
-                        label: Text(l10n.leaveGroup),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.danger,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.groupMembers(count),
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 13,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          if (_allMuted)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.danger.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.volume_off_rounded,
+                    size: 17,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    l10n.allMembersMuted,
+                    style: const TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Text(
+            l10n.groupMembersTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            Center(
+              child: TextButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh),
+                label: Text(_error!),
+              ),
+            )
+          else
+            for (final member in _members)
+              _MemberTile(
+                member: member,
+                isMe: member.userId == widget.currentUserId,
+                canManage: _canManage,
+                isOwner: _isOwner,
+                isMuted: _mutedUserIds.contains(member.userId),
+                onOpen: widget.onOpenMember == null
+                    ? null
+                    : () => widget.onOpenMember!(member.userId),
+                onRemove: () => _removeMember(member),
+                onToggleAdmin: () => _setAdmin(member),
+                onToggleMute: () => _toggleMemberMuted(member),
+              ),
+          if (_me != null && !_isOwner) ...[
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: _leaveGroup,
+              icon: const Icon(Icons.logout_rounded),
+              label: Text(l10n.leaveGroup),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                minimumSize: const Size.fromHeight(48),
+              ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

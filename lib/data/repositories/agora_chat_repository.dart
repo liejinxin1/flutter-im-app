@@ -49,6 +49,8 @@ class AgoraChatRepository implements ChatRepository {
   Stream<ChatMessage> get messageUpdates => _connection.messageUpdates;
   @override
   Stream<void> get conversationsChanged => _connection.conversationsChanged;
+  @override
+  Stream<String> get conversationCleared => _connection.conversationCleared;
 
   @override
   Future<List<ChatConversation>> loadConversations() async {
@@ -576,6 +578,31 @@ class AgoraChatRepository implements ChatRepository {
     await _service.recallMessage(message.id);
     final userId = _service.currentUserId ?? '';
     await _cache.markRecalled(userId, message.conversationId, message.id);
+  }
+
+  @override
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) async {
+    final userId = _service.currentUserId ?? '';
+    final clearedAt = DateTime.now();
+    try {
+      await _service.clearConversation(conversationId, kind: kind);
+    } catch (_) {
+      // The local history still has to disappear when the backend is offline.
+    }
+    if (userId.isNotEmpty) {
+      await _cache.clearConversation(userId, conversationId, clearedAt);
+      final pending = await _outbox.load(
+        userId,
+        conversationId: conversationId,
+      );
+      for (final entry in pending) {
+        await _removeOutbox(userId, entry.clientId);
+      }
+    }
+    _connection.notifyConversationCleared(conversationId);
   }
 
   @override

@@ -100,10 +100,12 @@ class AppRouter {
               userId: userId,
               profiles: dependencies.profiles,
               contacts: dependencies.contacts,
+              chat: dependencies.chat,
               onOpenChat: (peerId) => context.push<void>(
                 '/chats/${Uri.encodeComponent(peerId)}',
                 extra: const ConversationRouteArgs(),
               ),
+              onDeleted: () => context.pop(),
             );
           },
         ),

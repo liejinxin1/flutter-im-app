@@ -36,9 +36,9 @@ data/services/**      (唯一允许 import 具体 SDK 的目录)
 
 | 接口 | 作用 | 换 SDK 时 |
 |---|---|---|
-| `ChatRepository` | 会话/历史/发送/附件/已读/outbox | 不需要改 |
+| `ChatRepository` | 会话/历史/发送/附件/已读/outbox/清空会话 | 不需要改 |
 | `SessionRepository` | 登录、恢复、登出、连接状态 | 不需要改 |
-| `ContactRepository` | 联系人、好友申请 | 不需要改 |
+| `ContactRepository` | 联系人、好友申请、删除好友、黑名单 | 不需要改 |
 | `GroupRepository` | 建群 | 不需要改 |
 | `ProfileRepository` | 昵称/头像/备注 | 不需要改 |
 | `ChatService` | 传输层 seam：Agora 适配器实现它 | **需要新实现** |
@@ -54,7 +54,7 @@ data/services/**      (唯一允许 import 具体 SDK 的目录)
    - `login` / `restoreSession` / `logout`
    - 会话列表、历史消息、发送文本/图片/语音
    - 附件/缩略图下载
-   - 已读、联系人、群组、用户资料
+   - 已读、清空会话、联系人、删除好友、黑名单、群组、用户资料
    - 把新 SDK 的 message/conversation/contact 类型映射为 `domain/models`；消息体映射到 `ChatMessageContent` 子类。
 2. 如有新的回调模型，扩展/替换 `ChatConnection` 的接线；`ChatConnection` 的对外 stream 契约保持不变。
 3. 在 `AppDependencies.create` 中把默认的 `AgoraChatService()` 换成新实现。

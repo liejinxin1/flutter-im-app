@@ -9,6 +9,9 @@ abstract interface class ContactRepository {
   Future<void> acceptContactRequest(String userId);
   Future<void> declineContactRequest(String userId);
   Future<void> updateRemark(String userId, String remark);
+  Future<void> deleteContact(String userId);
+  Future<Set<String>> loadBlockedUserIds();
+  Future<void> setBlocked(String userId, bool blocked);
   Future<void> acceptGroupInvitation(String groupId, String inviter);
   Future<void> declineGroupInvitation(String groupId, String inviter);
 }

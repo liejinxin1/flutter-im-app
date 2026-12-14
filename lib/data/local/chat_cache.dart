@@ -32,6 +32,9 @@ class ChatCache {
   String _attachmentPathsKey(String userId) =>
       'cache.attachment_paths.v1.$userId';
 
+  String _clearedBeforeKey(String userId, String conversationId) =>
+      'cache.cleared_before.v1.$userId.$conversationId';
+
   Future<List<ChatConversation>> loadConversations(String userId) async {
     if (userId.isEmpty) return const [];
     try {
@@ -120,6 +123,31 @@ class ChatCache {
     }
   }
 
+  /// Drops the cached conversation and hides history sent before [clearedAt].
+  Future<void> clearConversation(
+    String userId,
+    String conversationId,
+    DateTime clearedAt,
+  ) async {
+    if (userId.isEmpty || conversationId.isEmpty) return;
+    try {
+      await _store.write(
+        _clearedBeforeKey(userId, conversationId),
+        '${clearedAt.millisecondsSinceEpoch}',
+      );
+      await clearMessages(userId, conversationId);
+      final conversations = await loadConversations(userId);
+      await saveConversations(
+        userId,
+        conversations
+            .where((conversation) => conversation.id != conversationId)
+            .toList(growable: false),
+      );
+    } catch (_) {
+      // Cache cleanup is best effort.
+    }
+  }
+
   Future<void> clearMessages(String userId, String conversationId) async {
     if (userId.isEmpty) return;
     try {
@@ -175,9 +203,16 @@ class ChatCache {
     if (messages.isEmpty) return messages;
     final deleted = await _loadIds(_deletedKey(userId, conversationId));
     final recalled = await _loadIds(_recalledKey(userId, conversationId));
-    if (deleted.isEmpty && recalled.isEmpty) return messages;
+    final clearedBefore = await _clearedBefore(userId, conversationId);
+    if (deleted.isEmpty && recalled.isEmpty && clearedBefore == null) {
+      return messages;
+    }
     return messages
-        .where((message) => !deleted.contains(message.id))
+        .where(
+          (message) =>
+              !deleted.contains(message.id) &&
+              (clearedBefore == null || message.sentAt.isAfter(clearedBefore)),
+        )
         .map((message) {
           if (!recalled.contains(message.id)) return message;
           if (message.content is SystemMessageContent) return message;
@@ -187,6 +222,17 @@ class ChatCache {
           );
         })
         .toList(growable: false);
+  }
+
+  Future<DateTime?> _clearedBefore(String userId, String conversationId) async {
+    try {
+      final raw = await _store.read(_clearedBeforeKey(userId, conversationId));
+      final millis = int.tryParse(raw ?? '');
+      if (millis == null) return null;
+      return DateTime.fromMillisecondsSinceEpoch(millis);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Set<String>> _loadIds(String key) async {

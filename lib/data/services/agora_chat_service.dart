@@ -244,6 +244,16 @@ class AgoraChatService implements UserDirectory, ChatService {
   }
 
   @override
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) async {
+    if (isSupported) {
+      await platform.clearConversation(conversationId, kind: kind);
+    }
+  }
+
+  @override
   Future<void> markConversationRead(
     String conversationId, {
     ChatConversationKind kind = ChatConversationKind.direct,
@@ -296,6 +306,22 @@ class AgoraChatService implements UserDirectory, ChatService {
   Future<void> setContactRemark(String userId, String remark) {
     if (!isSupported) throw UnsupportedError('Agora Chat 仅支持 Android/iOS。');
     return platform.setContactRemark(userId, remark);
+  }
+
+  @override
+  Future<void> deleteContact(String userId) {
+    if (!isSupported) throw UnsupportedError('Agora Chat 仅支持 Android/iOS。');
+    return platform.deleteContact(userId);
+  }
+
+  @override
+  Future<Set<String>> loadBlockedUserIds() =>
+      !isSupported ? Future.value(const {}) : platform.loadBlockedUserIds();
+
+  @override
+  Future<void> setUserBlocked(String userId, bool blocked) {
+    if (!isSupported) throw UnsupportedError('Agora Chat 仅支持 Android/iOS。');
+    return platform.setUserBlocked(userId, blocked);
   }
 
   @override

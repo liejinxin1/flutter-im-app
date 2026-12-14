@@ -1543,6 +1543,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Agora Chat is only available on Android and iOS.'**
   String get errorPlatformUnsupported;
+
+  /// No description provided for @friendDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get friendDetailsSection;
+
+  /// No description provided for @friendChatSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get friendChatSection;
+
+  /// No description provided for @friendPrivacySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get friendPrivacySection;
+
+  /// No description provided for @clearChatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat history'**
+  String get clearChatHistory;
+
+  /// No description provided for @clearChatHistoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the chat history with this person on this device. It can\'t be undone.'**
+  String get clearChatHistoryMessage;
+
+  /// No description provided for @chatHistoryCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history cleared'**
+  String get chatHistoryCleared;
+
+  /// No description provided for @blockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockUser;
+
+  /// No description provided for @unblockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockUser;
+
+  /// No description provided for @blockUserMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t receive messages from this person while they are blocked.'**
+  String get blockUserMessage;
+
+  /// No description provided for @userBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get userBlocked;
+
+  /// No description provided for @userUnblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked'**
+  String get userUnblocked;
+
+  /// No description provided for @deleteFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete friend'**
+  String get deleteFriend;
+
+  /// No description provided for @deleteFriendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This also clears the chat history with this person.'**
+  String get deleteFriendMessage;
+
+  /// No description provided for @friendDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend deleted'**
+  String get friendDeleted;
 }
 
 class _AppLocalizationsDelegate

@@ -25,6 +25,7 @@ class FakeChatRepository implements ChatRepository {
   final _incoming = StreamController<ChatMessage>.broadcast();
   final _updates = StreamController<ChatMessage>.broadcast();
   final _conversations = StreamController<void>.broadcast();
+  final _cleared = StreamController<String>.broadcast();
 
   List<ChatConversation> conversationItems = const [];
   final Map<String, List<ChatMessage>> history = {};
@@ -58,7 +59,10 @@ class FakeChatRepository implements ChatRepository {
   Stream<ChatMessage> get messageUpdates => _updates.stream;
   @override
   Stream<void> get conversationsChanged => _conversations.stream;
+  @override
+  Stream<String> get conversationCleared => _cleared.stream;
 
+  final List<String> clearedConversations = [];
   @override
   Future<List<ChatConversation>> loadConversations() async {
     if (loadConversationsFails) throw Exception('load-conversations-failed');
@@ -285,6 +289,19 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) async {
+    clearedConversations.add(conversationId);
+    history.remove(conversationId);
+    cachedHistory.remove(conversationId);
+    localHistory.remove(conversationId);
+    _cleared.add(conversationId);
+    _conversations.add(null);
+  }
+
+  @override
   Future<ChatMessage> forwardMessage(
     ChatMessage message,
     String toConversationId, {
@@ -327,6 +344,7 @@ class FakeChatRepository implements ChatRepository {
     await _incoming.close();
     await _updates.close();
     await _conversations.close();
+    await _cleared.close();
   }
 }
 
@@ -387,7 +405,8 @@ class FakeContactRepository implements ContactRepository {
   final List<String> acceptedGroups = [];
   final List<String> declinedGroups = [];
   final Map<String, String> remarks = {};
-
+  final List<String> deleted = [];
+  final Set<String> blocked = {};
   @override
   Stream<FriendRequestUpdate> get friendRequestUpdates => _requests.stream;
 
@@ -412,6 +431,21 @@ class FakeContactRepository implements ContactRepository {
   @override
   Future<void> updateRemark(String userId, String remark) async {
     remarks[userId] = remark;
+  }
+
+  @override
+  Future<void> deleteContact(String userId) async => deleted.add(userId);
+
+  @override
+  Future<Set<String>> loadBlockedUserIds() async => blocked;
+
+  @override
+  Future<void> setBlocked(String userId, bool blocked) async {
+    if (blocked) {
+      this.blocked.add(userId);
+    } else {
+      this.blocked.remove(userId);
+    }
   }
 
   @override

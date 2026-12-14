@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../domain/repositories/contact_repository.dart';
 import '../../../../domain/repositories/group_repository.dart';
-import '../../../core/layout/app_layout.dart';
 import '../../../core/localization/app_error.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/system_ui/app_system_ui.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/feature_page.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../view_models/create_group_view_model.dart';
 
@@ -65,188 +62,162 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppSystemUi.lightStatus,
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        bottomNavigationBar: const SystemNavBarInset(),
-        body: ListenableBuilder(
-          listenable: _viewModel,
-          builder: (context, _) => Column(
-            children: [
-              GradientHeader(
-                title: l10n.createGroupTitle,
-                leading: IconButton.filledTonal(
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: .18),
+    return FeaturePage(
+      title: l10n.createGroupTitle,
+      onBack: () => Navigator.pop(context),
+      child: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                children: [
+                  Text(
+                    l10n.groupName,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF898E9B),
+                    ),
                   ),
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                    size: 21,
+                  const SizedBox(height: 9),
+                  TextField(
+                    controller: _nameController,
+                    decoration: InputDecoration(
+                      hintText: l10n.groupNameHint,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(color: Color(0xFFE6EDF2)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(color: Color(0xFFE6EDF2)),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Expanded(
-                child: AppContentFrame(
-                  maxWidth: 760,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                  const SizedBox(height: 26),
+                  Row(
                     children: [
+                      Expanded(
+                        child: Text(
+                          l10n.members,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF898E9B),
+                          ),
+                        ),
+                      ),
                       Text(
-                        l10n.groupName,
+                        l10n.selectedCount(_viewModel.selected.length),
                         style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF898E9B),
+                          fontSize: 12,
+                          color: Color(0xFF9399A4),
                         ),
                       ),
-                      const SizedBox(height: 9),
-                      TextField(
-                        controller: _nameController,
-                        decoration: InputDecoration(
-                          hintText: l10n.groupNameHint,
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE6EDF2),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE6EDF2),
-                            ),
-                          ),
-                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  InkWell(
+                    onTap: _chooseMembers,
+                    borderRadius: BorderRadius.circular(13),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
                       ),
-                      const SizedBox(height: 26),
-                      Row(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF8FD),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Row(
                         children: [
+                          const Icon(
+                            Icons.add_rounded,
+                            color: AppColors.brandBlueLight,
+                          ),
+                          const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              l10n.members,
+                              _viewModel.selected.isEmpty
+                                  ? l10n.addMembersToGroup
+                                  : l10n.editSelectedMembers,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF898E9B),
+                                color: AppColors.brandBlueLight,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          Text(
-                            l10n.selectedCount(_viewModel.selected.length),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF9399A4),
-                            ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.brandBlueLight,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 9),
-                      InkWell(
-                        onTap: _chooseMembers,
-                        borderRadius: BorderRadius.circular(13),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 18,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF8FD),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.add_rounded,
-                                color: AppColors.brandBlueLight,
-                              ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  _viewModel.selected.isEmpty
-                                      ? l10n.addMembersToGroup
-                                      : l10n.editSelectedMembers,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.brandBlueLight,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppColors.brandBlueLight,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (_viewModel.selected.isNotEmpty) ...[
-                        const SizedBox(height: 15),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _viewModel.selected
-                              .map((id) {
-                                final profile = _viewModel.contactById(id);
-                                return Chip(
-                                  avatar: UserAvatar(userId: id, radius: 12),
-                                  label: Text(profile?.displayName ?? id),
-                                  onDeleted: () => _viewModel.toggle(id),
-                                  backgroundColor: Colors.white,
-                                  side: const BorderSide(
-                                    color: Color(0xFFE6EDF2),
-                                  ),
-                                );
-                              })
-                              .toList(growable: false),
-                        ),
-                      ],
-                      if (_viewModel.error case final error?) ...[
-                        const SizedBox(height: 18),
-                        Text(
-                          localizedError(l10n, error),
-                          style: const TextStyle(color: Color(0xFFB5443D)),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: FilledButton(
-                    onPressed: _viewModel.isCreating ? null : _create,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.brandBlueLight,
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
                     ),
-                    child: _viewModel.isCreating
-                        ? const SizedBox(
-                            width: 21,
-                            height: 21,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            l10n.createGroupButton,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
                   ),
+                  if (_viewModel.selected.isNotEmpty) ...[
+                    const SizedBox(height: 15),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _viewModel.selected
+                          .map((id) {
+                            final profile = _viewModel.contactById(id);
+                            return Chip(
+                              avatar: UserAvatar(userId: id, radius: 12),
+                              label: Text(profile?.displayName ?? id),
+                              onDeleted: () => _viewModel.toggle(id),
+                              backgroundColor: Colors.white,
+                              side: const BorderSide(color: Color(0xFFE6EDF2)),
+                            );
+                          })
+                          .toList(growable: false),
+                    ),
+                  ],
+                  if (_viewModel.error case final error?) ...[
+                    const SizedBox(height: 18),
+                    Text(
+                      localizedError(l10n, error),
+                      style: const TextStyle(color: Color(0xFFB5443D)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
+              child: SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton(
+                  onPressed: _viewModel.isCreating ? null : _create,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.brandBlueLight,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: _viewModel.isCreating
+                      ? const SizedBox(
+                          width: 21,
+                          height: 21,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          l10n.createGroupButton,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

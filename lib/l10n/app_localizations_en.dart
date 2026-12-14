@@ -820,4 +820,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorPlatformUnsupported =>
       'Agora Chat is only available on Android and iOS.';
+
+  @override
+  String get friendDetailsSection => 'Details';
+
+  @override
+  String get friendChatSection => 'Chat';
+
+  @override
+  String get friendPrivacySection => 'Privacy';
+
+  @override
+  String get clearChatHistory => 'Clear chat history';
+
+  @override
+  String get clearChatHistoryMessage =>
+      'This deletes the chat history with this person on this device. It can\'t be undone.';
+
+  @override
+  String get chatHistoryCleared => 'Chat history cleared';
+
+  @override
+  String get blockUser => 'Block';
+
+  @override
+  String get unblockUser => 'Unblock';
+
+  @override
+  String get blockUserMessage =>
+      'You won\'t receive messages from this person while they are blocked.';
+
+  @override
+  String get userBlocked => 'Blocked';
+
+  @override
+  String get userUnblocked => 'Unblocked';
+
+  @override
+  String get deleteFriend => 'Delete friend';
+
+  @override
+  String get deleteFriendMessage =>
+      'This also clears the chat history with this person.';
+
+  @override
+  String get friendDeleted => 'Friend deleted';
 }

@@ -28,6 +28,9 @@ class ConversationViewModel extends ViewModel {
   }) {
     _incomingSubscription = _repository.incomingMessages.listen(_onIncoming);
     _updatesSubscription = _repository.messageUpdates.listen(_onUpdate);
+    _clearedSubscription = _repository.conversationCleared.listen(
+      _onConversationCleared,
+    );
   }
 
   static const pageSize = 30;
@@ -44,6 +47,7 @@ class ConversationViewModel extends ViewModel {
   final ChatConversationKind kind;
   late final StreamSubscription<ChatMessage> _incomingSubscription;
   late final StreamSubscription<ChatMessage> _updatesSubscription;
+  late final StreamSubscription<String> _clearedSubscription;
   final Set<String> _prefetching = {};
   int _suppressAttachmentNotify = 0;
   bool _includeNetworkHistory = true;
@@ -727,6 +731,14 @@ class ConversationViewModel extends ViewModel {
     unawaited(_repository.markConversationRead(conversationId, kind: kind));
   }
 
+  void _onConversationCleared(String conversationId) {
+    if (conversationId != this.conversationId) return;
+    _messages = const [];
+    _cursor = null;
+    _hasMore = false;
+    notifyListeners();
+  }
+
   void _onUpdate(ChatMessage update) {
     if (update.conversationId != conversationId) return;
     final index = _messages.indexWhere(
@@ -767,6 +779,7 @@ class ConversationViewModel extends ViewModel {
   void dispose() {
     _incomingSubscription.cancel();
     _updatesSubscription.cancel();
+    _clearedSubscription.cancel();
     super.dispose();
   }
 }

@@ -109,6 +109,12 @@ class AgoraChatPlatform {
   Future<void> recallMessage(String messageId) =>
       Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
 
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) =>
+      Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
+
   Future<void> markConversationRead(
     String conversationId, {
     ChatConversationKind kind = ChatConversationKind.direct,
@@ -135,6 +141,13 @@ class AgoraChatPlatform {
   Future<void> setContactRemark(String userId, String remark) =>
       Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
 
+  Future<void> deleteContact(String userId) =>
+      Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
+
+  Future<Set<String>> loadBlockedUserIds() async => const {};
+
+  Future<void> setUserBlocked(String userId, bool blocked) =>
+      Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
   Future<void> acceptGroupInvitation(String groupId, String inviter) =>
       Future.error(UnsupportedError('Agora Chat Flutter SDK is unavailable.'));
 

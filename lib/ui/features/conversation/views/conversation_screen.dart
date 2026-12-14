@@ -1,5 +1,4 @@
-import 'dart:async';
-import 'dart:math' as math;
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +21,11 @@ import '../view_models/composer_view_model.dart';
 import '../view_models/conversation_view_model.dart';
 import '../widgets/attachment_panel.dart';
 import '../widgets/conversation_header.dart';
+import '../widgets/forward_target_sheet.dart';
 import '../widgets/image_preview_dialog.dart';
+import '../widgets/lifted_message_overlay.dart';
+import '../widgets/message_actions_menu.dart';
+import '../widgets/message_bubble.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/message_selection_bar.dart';
 import '../widgets/message_timeline.dart';
@@ -503,22 +506,22 @@ class _ConversationScreenState extends State<ConversationScreen> {
     );
     if (!mounted || action == null) return;
     switch (action) {
-      case _MessageAction.copy:
+      case MessageAction.copy:
         await _copyMessages([message]);
         break;
-      case _MessageAction.quote:
+      case MessageAction.quote:
         setState(() => _quotedMessage = message);
         break;
-      case _MessageAction.forward:
+      case MessageAction.forward:
         await _forwardMessages({message.id});
         break;
-      case _MessageAction.recall:
+      case MessageAction.recall:
         await _recall(message);
         break;
-      case _MessageAction.delete:
+      case MessageAction.delete:
         await _deleteMessages({message.id});
         break;
-      case _MessageAction.select:
+      case MessageAction.select:
         if (!mounted) return;
         FocusScope.of(context).unfocus();
         setState(() {
@@ -567,47 +570,51 @@ class _ConversationScreenState extends State<ConversationScreen> {
     });
   }
 
-  Future<_MessageAction?> _showFloatingActions(
+  Rect? _messageRect(String messageId) {
+    final box = _messageKeys[messageId]?.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<MessageAction?> _showFloatingActions(
     ChatMessage message,
     Offset position, {
     required bool canRecall,
   }) {
-    final size = MediaQuery.sizeOf(context);
-    final menuWidth = math.min(size.width - 16, 344.0);
-    const menuHeight = 72.0;
-    final left = (position.dx - menuWidth / 2)
-        .clamp(8.0, math.max(8.0, size.width - menuWidth - 8))
-        .toDouble();
-    var top = position.dy - menuHeight - 10;
-    if (top < 8) top = position.dy + 14;
-    top = top
-        .clamp(8.0, math.max(8.0, size.height - menuHeight - 8))
-        .toDouble();
-    return showGeneralDialog<_MessageAction>(
+    final rect = _messageRect(message.id);
+    final sender = _senderProfiles[message.senderId];
+    return showGeneralDialog<MessageAction>(
       context: context,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black26,
-      transitionDuration: const Duration(milliseconds: 120),
-      pageBuilder: (context, animation, secondaryAnimation) => Stack(
-        children: [
-          Positioned(
-            left: left,
-            top: top,
-            width: menuWidth,
-            child: FadeTransition(
-              opacity: animation,
-              child: Material(
-                color: Colors.transparent,
-                child: _FloatingMessageActions(
-                  canCopy: message.content is TextMessageContent,
-                  canRecall: canRecall,
-                ),
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) =>
+          LiftedMessageOverlay(
+            animation: animation,
+            messageRect: rect,
+            outgoing: message.isOutgoing,
+            fallbackAnchor: position,
+            onDismiss: () => Navigator.of(dialogContext).pop(),
+            message: MessageBubble(
+              message: message,
+              isPlaying: false,
+              onPlay: () {},
+              onOpenImage: (_) {},
+              onDownloadImage: (_) {},
+              onRetry: () {},
+              showSenderName: widget.kind == ChatConversationKind.group,
+              senderName: sender?.displayName,
+              senderAvatarUrl: sender?.effectiveAvatarUrl,
+            ),
+            menu: Material(
+              color: Colors.transparent,
+              child: MessageActionsMenu(
+                canCopy: message.content is TextMessageContent,
+                canRecall: canRecall,
               ),
             ),
           ),
-        ],
-      ),
     );
   }
 
@@ -705,7 +712,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final target = await showModalBottomSheet<ChatConversation>(
       context: context,
       showDragHandle: true,
-      builder: (context) => _ForwardTargetSheet(
+      builder: (context) => ForwardTargetSheet(
         conversations: widget.repository.loadConversations(),
       ),
     );
@@ -925,8 +932,6 @@ class _ConversationScreenState extends State<ConversationScreen> {
   );
 }
 
-enum _MessageAction { copy, quote, forward, recall, delete, select }
-
 class _NewMessagesPill extends StatelessWidget {
   const _NewMessagesPill({required this.count, required this.onTap});
 
@@ -963,161 +968,6 @@ class _NewMessagesPill extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    ),
-  );
-}
-
-class _FloatingMessageActions extends StatelessWidget {
-  const _FloatingMessageActions({
-    required this.canCopy,
-    required this.canRecall,
-  });
-
-  final bool canCopy;
-  final bool canRecall;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (canCopy)
-                _FloatingAction(
-                  icon: Icons.copy_rounded,
-                  label: l10n.copy,
-                  action: _MessageAction.copy,
-                ),
-              _FloatingAction(
-                icon: Icons.format_quote_rounded,
-                label: l10n.quote,
-                action: _MessageAction.quote,
-              ),
-              _FloatingAction(
-                icon: Icons.forward_rounded,
-                label: l10n.forward,
-                action: _MessageAction.forward,
-              ),
-              if (canRecall)
-                _FloatingAction(
-                  icon: Icons.undo_rounded,
-                  label: l10n.recall,
-                  action: _MessageAction.recall,
-                ),
-              _FloatingAction(
-                icon: Icons.checklist_rounded,
-                label: l10n.select,
-                action: _MessageAction.select,
-              ),
-              _FloatingAction(
-                icon: Icons.delete_outline_rounded,
-                label: l10n.delete,
-                action: _MessageAction.delete,
-                color: AppColors.danger,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FloatingAction extends StatelessWidget {
-  const _FloatingAction({
-    required this.icon,
-    required this.label,
-    required this.action,
-    this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final _MessageAction action;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => Navigator.of(context).pop(action),
-    child: SizedBox(
-      width: 54,
-      height: 66,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 22, color: color ?? const Color(0xFF303440)),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: color ?? const Color(0xFF303440),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _ForwardTargetSheet extends StatelessWidget {
-  const _ForwardTargetSheet({required this.conversations});
-
-  final Future<List<ChatConversation>> conversations;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: SizedBox(
-      height: 360,
-      child: FutureBuilder<List<ChatConversation>>(
-        future: conversations,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final items = snapshot.data ?? const <ChatConversation>[];
-          if (items.isEmpty) {
-            return Center(child: Text(context.l10n.noConversations));
-          }
-          return ListView.builder(
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final conversation = items[index];
-              final name = conversation.name?.isNotEmpty == true
-                  ? conversation.name!
-                  : conversation.id;
-              return ListTile(
-                leading: CircleAvatar(
-                  child: Text(
-                    name.substring(0, 1).toUpperCase(),
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-                title: Text(name),
-                subtitle: Text(conversation.id),
-                onTap: () => Navigator.of(context).pop(conversation),
-              );
-            },
-          );
-        },
       ),
     ),
   );

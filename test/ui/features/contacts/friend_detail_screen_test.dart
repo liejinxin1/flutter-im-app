@@ -11,7 +11,14 @@ void main() {
     final profiles = FakeProfileRepository()
       ..profiles['peer'] = const UserProfile(userId: 'peer', nickname: 'Bobby');
     final contacts = FakeContactRepository();
+    final chat = FakeChatRepository();
     String? openedChat;
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
 
     await tester.pumpWidget(
       testApp(
@@ -19,6 +26,7 @@ void main() {
           userId: 'peer',
           profiles: profiles,
           contacts: contacts,
+          chat: chat,
           onOpenChat: (userId) => openedChat = userId,
         ),
       ),
@@ -28,15 +36,11 @@ void main() {
     expect(find.text('Bobby'), findsOneWidget);
     expect(find.text('暂无备注'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.widgetWithText(FilledButton, '发消息'),
-      200,
-    );
-    await tester.tap(find.widgetWithText(FilledButton, '发消息'));
+    await tester.scrollUntilVisible(find.text('发消息'), 200);
+    await tester.tap(find.text('发消息'));
     expect(openedChat, 'peer');
 
-    await tester.scrollUntilVisible(find.byIcon(Icons.edit_outlined), 200);
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.text('暂无备注'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Bobby Chan');
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
@@ -44,5 +48,11 @@ void main() {
 
     expect(find.text('Bobby Chan'), findsWidgets);
     expect(contacts.remarks['peer'], 'Bobby Chan');
+
+    await tester.tap(find.text('清空聊天记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '确定'));
+    await tester.pumpAndSettle();
+    expect(chat.clearedConversations, ['peer']);
   });
 }

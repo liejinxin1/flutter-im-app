@@ -441,5 +441,19 @@
   },
   "errorUnknown": "Something went wrong. Please try again.",
   "errorChatUnavailable": "Chat is temporarily unavailable. Please try again.",
-  "errorPlatformUnsupported": "Agora Chat is only available on Android and iOS."
+  "errorPlatformUnsupported": "Agora Chat is only available on Android and iOS.",
+  "friendDetailsSection": "Details",
+  "friendChatSection": "Chat",
+  "friendPrivacySection": "Privacy",
+  "clearChatHistory": "Clear chat history",
+  "clearChatHistoryMessage": "This deletes the chat history with this person on this device. It can't be undone.",
+  "chatHistoryCleared": "Chat history cleared",
+  "blockUser": "Block",
+  "unblockUser": "Unblock",
+  "blockUserMessage": "You won't receive messages from this person while they are blocked.",
+  "userBlocked": "Blocked",
+  "userUnblocked": "Unblocked",
+  "deleteFriend": "Delete friend",
+  "deleteFriendMessage": "This also clears the chat history with this person.",
+  "friendDeleted": "Friend deleted"
 }

@@ -44,6 +44,20 @@ class AgoraContactRepository implements ContactRepository {
   }
 
   @override
+  Future<void> deleteContact(String userId) async {
+    await _connection.service.deleteContact(userId);
+    await cache?.remove(_accountId, userId);
+    _connection.notifyConversationCleared(userId);
+  }
+
+  @override
+  Future<Set<String>> loadBlockedUserIds() =>
+      _connection.service.loadBlockedUserIds();
+
+  @override
+  Future<void> setBlocked(String userId, bool blocked) =>
+      _connection.service.setUserBlocked(userId, blocked);
+  @override
   Future<void> acceptGroupInvitation(String groupId, String inviter) =>
       _connection.service.acceptGroupInvitation(groupId, inviter);
   @override

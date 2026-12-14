@@ -281,6 +281,14 @@ class PreviewChatRepository implements ChatRepository {
   Future<void> recallMessage(ChatMessage message) async {}
 
   @override
+  Stream<String> get conversationCleared => const Stream.empty();
+
+  @override
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) async {}
+  @override
   Future<ChatMessage> forwardMessage(
     ChatMessage message,
     String toConversationId, {
@@ -333,6 +341,12 @@ class PreviewContactRepository implements ContactRepository {
   Future<void> declineContactRequest(String userId) async {}
   @override
   Future<void> updateRemark(String userId, String remark) async {}
+  @override
+  Future<void> deleteContact(String userId) async {}
+  @override
+  Future<Set<String>> loadBlockedUserIds() async => const {};
+  @override
+  Future<void> setBlocked(String userId, bool blocked) async {}
   @override
   Future<void> acceptGroupInvitation(String groupId, String inviter) async {}
   @override

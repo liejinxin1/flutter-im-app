@@ -76,6 +76,16 @@ class FriendCache {
     }
   }
 
+  Future<void> remove(String accountId, String userId) async {
+    if (accountId.isEmpty || userId.isEmpty) return;
+    final db = await _database.database;
+    await db.delete(
+      'friendships',
+      where: 'account_id = ? AND user_id = ?',
+      whereArgs: [accountId, userId],
+    );
+  }
+
   Future<void> updateRemark(
     String accountId,
     String userId,

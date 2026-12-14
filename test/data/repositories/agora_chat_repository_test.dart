@@ -423,6 +423,20 @@ class _FakeChatService extends AgoraChatService {
     recalledIds.add(messageId);
   }
 
+  @override
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  }) async {}
+
+  @override
+  Future<void> deleteContact(String userId) async {}
+
+  @override
+  Future<Set<String>> loadBlockedUserIds() async => const {};
+
+  @override
+  Future<void> setUserBlocked(String userId, bool blocked) async {}
   ChatMessage _message(String conversationId, String text, String clientId) =>
       ChatMessage(
         id: 'server-${++_sequence}',

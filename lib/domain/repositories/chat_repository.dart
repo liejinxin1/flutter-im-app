@@ -6,6 +6,9 @@ abstract interface class ChatRepository {
   Stream<ChatMessage> get messageUpdates;
   Stream<void> get conversationsChanged;
 
+  /// IDs of conversations whose history was cleared on this device.
+  Stream<String> get conversationCleared;
+
   Future<List<ChatConversation>> loadConversations();
   Future<ChatMessagePage> loadMessages(
     String conversationId, {
@@ -65,6 +68,15 @@ abstract interface class ChatRepository {
     ChatConversationKind kind = ChatConversationKind.direct,
   });
   Future<void> recallMessage(ChatMessage message);
+
+  /// Removes the conversation's history on this device.
+  ///
+  /// Server history older than the clear stays hidden, so turning network
+  /// history on cannot bring the cleared messages back.
+  Future<void> clearConversation(
+    String conversationId, {
+    ChatConversationKind kind = ChatConversationKind.direct,
+  });
   Future<ChatMessage> forwardMessage(
     ChatMessage message,
     String toConversationId, {

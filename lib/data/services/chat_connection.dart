@@ -17,6 +17,7 @@ class ChatConnection {
   final _connection = StreamController<bool>.broadcast();
   final _invalidated = StreamController<void>.broadcast();
   final _requests = StreamController<FriendRequestUpdate>.broadcast();
+  final _cleared = StreamController<String>.broadcast();
   bool _disposed = false;
   Future<void>? _disposeFuture;
 
@@ -26,6 +27,7 @@ class ChatConnection {
   Stream<bool> get connectionChanges => _connection.stream;
   Stream<void> get sessionInvalidated => _invalidated.stream;
   Stream<FriendRequestUpdate> get friendRequestUpdates => _requests.stream;
+  Stream<String> get conversationCleared => _cleared.stream;
 
   // One connection owns SDK callbacks; repositories only consume its streams.
   Future<String?> restoreSession() {
@@ -61,6 +63,11 @@ class ChatConnection {
 
   void notifyConversationsChanged() => _emit(_conversations, null);
 
+  void notifyConversationCleared(String conversationId) {
+    _emit(_cleared, conversationId);
+    notifyConversationsChanged();
+  }
+
   /// Used by outbox replay to publish a server-acknowledged message into the
   /// existing update pipeline (so open timelines replace failed bubbles).
   void notifyMessageUpdate(ChatMessage message) {
@@ -90,6 +97,7 @@ class ChatConnection {
         _connection.close(),
         _invalidated.close(),
         _requests.close(),
+        _cleared.close(),
       ]);
     }
   }

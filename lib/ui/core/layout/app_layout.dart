@@ -19,12 +19,18 @@ abstract final class AppBreakpoints {
       windowClassOf(context) == AppWindowClass.expanded;
 }
 
+/// Shared content widths. Forms and detail pages stay narrower than lists.
+abstract final class AppContentWidth {
+  static const double form = 760;
+  static const double list = 820;
+}
+
 /// Centers page content on tablets/desktop while leaving phones untouched.
 class AppContentFrame extends StatelessWidget {
   const AppContentFrame({
     super.key,
     required this.child,
-    this.maxWidth = 760,
+    this.maxWidth = AppContentWidth.form,
     this.padding = EdgeInsets.zero,
   });
 

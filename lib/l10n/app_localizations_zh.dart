@@ -794,4 +794,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorPlatformUnsupported => 'Agora Chat 当前仅支持 Android/iOS。';
+
+  @override
+  String get friendDetailsSection => '资料';
+
+  @override
+  String get friendChatSection => '聊天';
+
+  @override
+  String get friendPrivacySection => '隐私';
+
+  @override
+  String get clearChatHistory => '清空聊天记录';
+
+  @override
+  String get clearChatHistoryMessage => '将删除这台设备上与对方的聊天记录，且无法恢复。';
+
+  @override
+  String get chatHistoryCleared => '聊天记录已清空';
+
+  @override
+  String get blockUser => '加入黑名单';
+
+  @override
+  String get unblockUser => '移出黑名单';
+
+  @override
+  String get blockUserMessage => '加入黑名单后，你将不再收到对方的消息。';
+
+  @override
+  String get userBlocked => '已加入黑名单';
+
+  @override
+  String get userUnblocked => '已移出黑名单';
+
+  @override
+  String get deleteFriend => '删除好友';
+
+  @override
+  String get deleteFriendMessage => '删除后将同时清空与对方的聊天记录。';
+
+  @override
+  String get friendDeleted => '已删除好友';
 }

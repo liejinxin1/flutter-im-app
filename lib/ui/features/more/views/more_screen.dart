@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/services/app_settings.dart';
-import '../../../core/layout/app_layout.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/feature_page.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({
@@ -29,122 +28,110 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ColoredBox(
-      color: AppColors.canvas,
-      child: Column(
+    return FeaturePage(
+      title: l10n.moreTitle,
+      embedded: true,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
         children: [
-          GradientHeader(title: l10n.moreTitle),
-          Expanded(
-            child: AppContentFrame(
-              maxWidth: 760,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.brandBlue, AppColors.brandBlueLight],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.chat_bubble_rounded,
-                          color: Colors.white,
-                          size: 29,
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'E-Chat',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                l10n.signedInAs(
-                                  displayName?.trim().isNotEmpty == true
-                                      ? displayName!.trim()
-                                      : userId,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xDFFFFFFF),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _MoreGroup(
-                    children: [
-                      _MoreTile(
-                        icon: Icons.contacts_outlined,
-                        title: l10n.contacts,
-                        onTap: onContacts,
-                      ),
-                      _MoreTile(
-                        icon: Icons.person_add_alt_1_rounded,
-                        title: l10n.friendRequests,
-                        onTap: onFriendRequests,
-                        badgeCount: friendRequestCount,
-                      ),
-                      _MoreTile(
-                        icon: Icons.lock_outline_rounded,
-                        title: l10n.privacySecurity,
-                        onTap: () => _showComingSoon(context),
-                      ),
-                      _NetworkHistorySetting(
-                        userId: userId,
-                        settings: settings,
-                      ),
-                      _MoreTile(
-                        icon: Icons.storage_outlined,
-                        title: l10n.storage,
-                        onTap: () => _showComingSoon(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _MoreGroup(
-                    children: [
-                      _MoreTile(
-                        icon: Icons.help_outline_rounded,
-                        title: l10n.helpFeedback,
-                        onTap: () => _showComingSoon(context),
-                      ),
-                      _MoreTile(
-                        icon: Icons.info_outline_rounded,
-                        title: l10n.aboutEchat,
-                        subtitle: l10n.versionLabel('1.0.0'),
-                        onTap: () => _showAbout(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  TextButton.icon(
-                    onPressed: onLogout,
-                    icon: const Icon(Icons.logout_rounded),
-                    label: Text(l10n.signOut),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFDB6262),
-                    ),
-                  ),
-                ],
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.brandBlue, AppColors.brandBlueLight],
               ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.chat_bubble_rounded,
+                  color: Colors.white,
+                  size: 29,
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'E-Chat',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.signedInAs(
+                          displayName?.trim().isNotEmpty == true
+                              ? displayName!.trim()
+                              : userId,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xDFFFFFFF),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          _MoreGroup(
+            children: [
+              _MoreTile(
+                icon: Icons.contacts_outlined,
+                title: l10n.contacts,
+                onTap: onContacts,
+              ),
+              _MoreTile(
+                icon: Icons.person_add_alt_1_rounded,
+                title: l10n.friendRequests,
+                onTap: onFriendRequests,
+                badgeCount: friendRequestCount,
+              ),
+              _MoreTile(
+                icon: Icons.lock_outline_rounded,
+                title: l10n.privacySecurity,
+                onTap: () => _showComingSoon(context),
+              ),
+              _NetworkHistorySetting(userId: userId, settings: settings),
+              _MoreTile(
+                icon: Icons.storage_outlined,
+                title: l10n.storage,
+                onTap: () => _showComingSoon(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _MoreGroup(
+            children: [
+              _MoreTile(
+                icon: Icons.help_outline_rounded,
+                title: l10n.helpFeedback,
+                onTap: () => _showComingSoon(context),
+              ),
+              _MoreTile(
+                icon: Icons.info_outline_rounded,
+                title: l10n.aboutEchat,
+                subtitle: l10n.versionLabel('1.0.0'),
+                onTap: () => _showAbout(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          TextButton.icon(
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout_rounded),
+            label: Text(l10n.signOut),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFDB6262),
             ),
           ),
         ],

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../domain/models/friend_request_update.dart';
-import '../../../core/layout/app_layout.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/system_ui/app_system_ui.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/feature_page.dart';
+import '../../../core/widgets/page_status.dart';
 import '../../../core/widgets/user_avatar.dart';
 
 class FriendRequestsScreen extends StatelessWidget {
@@ -31,47 +29,21 @@ class FriendRequestsScreen extends StatelessWidget {
           a.occurredAt ?? DateTime(0),
         ),
       );
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppSystemUi.lightStatus,
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        bottomNavigationBar: const SystemNavBarInset(),
-        body: Column(
-          children: [
-            GradientHeader(
-              title: context.l10n.friendRequestsTitle,
-              leading: IconButton.filledTonal(
-                onPressed: () => Navigator.pop(context),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: .18),
-                ),
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              ),
+    return FeaturePage(
+      title: context.l10n.friendRequestsTitle,
+      onBack: () => Navigator.pop(context),
+      child: sorted.isEmpty
+          ? PageStatus(
+              icon: Icons.person_add_alt_1_outlined,
+              title: context.l10n.noPendingFriendRequests,
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: sorted.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) =>
+                  _RequestTile(request: sorted[index], onRespond: onRespond),
             ),
-            Expanded(
-              child: AppContentFrame(
-                maxWidth: 760,
-                child: sorted.isEmpty
-                    ? Center(
-                        child: Text(
-                          context.l10n.noPendingFriendRequests,
-                          style: const TextStyle(color: AppColors.mutedText),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: sorted.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) => _RequestTile(
-                          request: sorted[index],
-                          onRespond: onRespond,
-                        ),
-                      ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

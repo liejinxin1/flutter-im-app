@@ -11,6 +11,7 @@ import '../ui/features/auth/views/auth_screen.dart';
 import '../ui/features/contacts/view_models/contacts_view_model.dart';
 import '../ui/features/contacts/views/add_friend_screen.dart';
 import '../ui/features/contacts/views/contacts_screen.dart';
+import '../ui/features/contacts/views/friend_detail_screen.dart';
 import '../ui/features/contacts/views/friend_requests_screen.dart';
 import '../ui/features/conversation/views/conversation_screen.dart';
 import '../ui/features/conversation/widgets/attachment_panel.dart';
@@ -193,6 +194,17 @@ class _ContactsPreviewState extends State<_ContactsPreview> {
   Widget build(BuildContext context) =>
       ContactsScreen(viewModel: _viewModel, onOpenConversation: (_) {});
 }
+
+@Preview(name: 'Friend profile', group: 'IM Screens', size: Size(393, 852))
+Widget friendProfilePreview() => PreviewHost(
+  child: FriendDetailScreen(
+    userId: 'echat001',
+    profiles: PreviewProfileRepository(),
+    contacts: PreviewContactRepository(),
+    chat: PreviewChatRepository(),
+    onOpenChat: (_) {},
+  ),
+);
 
 @Preview(name: 'Friend requests', group: 'IM Screens', size: Size(393, 852))
 Widget friendRequestsPreview() => PreviewHost(

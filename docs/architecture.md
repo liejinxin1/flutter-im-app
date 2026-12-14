@@ -146,7 +146,7 @@ final response = await api.send(
 
 - `AppBreakpoints`：`compact < 600`、`medium 600–899`、`expanded >= 900`。
 - `AppShell`：宽屏显示 `NavigationRail` + 内容区；手机显示 `AppBottomNav`。
-- `AppContentFrame` 将登录、会话、联系人、资料、更多等页面限制在 760–920 逻辑像素内，避免平板/桌面被拉伸。
+- `FeaturePage` 提供渐变顶栏、返回按钮和内容宽度。表单/详情页宽 760，列表页宽 820。壳内的个人资料和「更多」用嵌入模式，不再套第二层 Scaffold。
 - `MessageBubble` 最大 520，避免大屏气泡过长。
 - 页面仍以手机为第一优先级；后续可把会话页升级为 master-detail 双栏。
 

@@ -242,5 +242,19 @@
   "errorVoicePlaybackFailed": "无法播放语音：{detail}",
   "errorUnknown": "发生了未知错误，请稍后重试。",
   "errorChatUnavailable": "聊天服务暂时不可用，请稍后重试。",
-  "errorPlatformUnsupported": "Agora Chat 当前仅支持 Android/iOS。"
+  "errorPlatformUnsupported": "Agora Chat 当前仅支持 Android/iOS。",
+  "friendDetailsSection": "资料",
+  "friendChatSection": "聊天",
+  "friendPrivacySection": "隐私",
+  "clearChatHistory": "清空聊天记录",
+  "clearChatHistoryMessage": "将删除这台设备上与对方的聊天记录，且无法恢复。",
+  "chatHistoryCleared": "聊天记录已清空",
+  "blockUser": "加入黑名单",
+  "unblockUser": "移出黑名单",
+  "blockUserMessage": "加入黑名单后，你将不再收到对方的消息。",
+  "userBlocked": "已加入黑名单",
+  "userUnblocked": "已移出黑名单",
+  "deleteFriend": "删除好友",
+  "deleteFriendMessage": "删除后将同时清空与对方的聊天记录。",
+  "friendDeleted": "已删除好友"
 }
