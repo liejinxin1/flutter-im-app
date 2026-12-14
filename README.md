@@ -196,6 +196,7 @@ flutter build apk --debug \
 
 ## 详细文档
 
+- [交接说明（2026-12-13 至 2026-12-14）](docs/handoff.md)
 - [当前功能与项目状态](docs/current-status.md)
 - [本地数据层与数据库](docs/local-data.md)
 - [架构说明](docs/architecture.md)

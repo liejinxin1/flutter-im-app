@@ -74,3 +74,7 @@ flutter test
 - Web chat is deferred. Do not run `flutter build web` for routine Android/iOS changes; run it only when touching conditional imports, Web stubs, or Web UI behavior.
 - ViewModel/repository tests should use the fakes in `test/support/fakes.dart`; never initialize the real Agora SDK or SharedPreferences plugin in unit tests.
 - When adding async work, add a disposal regression test if the work can outlive the screen (recording, playback, profile/contact fetch, outbox replay).
+
+## Handoff
+
+Read `docs/handoff.md` before changing chat history, friend profiles, or the long-press menu. It records the 2026-12-13 to 2026-12-14 decisions: device-local history when network history is off, the clear-history watermark, one-way block list behavior, the blur overlay, and the page shells. Do not reopen the abandoned architecture split.

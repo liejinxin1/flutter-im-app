@@ -176,6 +176,8 @@ flutter build apk     Built build/app/outputs/flutter-apk/app-debug.apk
 
 ## 最近改动
 
+- `5088607`：语音、文件、未下载图片长按不再因缺少 Material 崩溃
+- 交接说明见 [handoff.md](handoff.md)
 - 好友资料页：清空聊天记录、黑名单、删除好友，并抽出页面壳
 - 长按消息改为背景虚化，被按住的消息保持清晰
 - `c7e1d8e`：悬浮长按菜单、引用缩略图、撤回回归测试
