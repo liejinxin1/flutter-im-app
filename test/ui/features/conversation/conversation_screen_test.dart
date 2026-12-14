@@ -429,6 +429,46 @@ void main() {
     await media.dispose();
   });
 
+  testWidgets('long press on a voice message opens the menu', (tester) async {
+    final chat = FakeChatRepository();
+    final media = FakeMediaGateway();
+    chat.history['peer'] = [
+      ChatMessage(
+        id: 'm-voice',
+        conversationId: 'peer',
+        senderId: 'peer',
+        content: const VoiceMessageContent(durationSeconds: 3),
+        sentAt: DateTime.now(),
+        deliveryState: ChatMessageDeliveryState.sent,
+        isOutgoing: false,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      testApp(
+        ConversationScreen(
+          repository: chat,
+          media: media,
+          outbox: FakeOutboxRepository(),
+          currentUserId: 'me',
+          peerId: 'peer',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('3s'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('引用'), findsOneWidget);
+    expect(find.text('删除'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await chat.dispose();
+    await media.dispose();
+  });
+
   testWidgets('recalls a recent outgoing message', (tester) async {
     final chat = FakeChatRepository();
     final media = FakeMediaGateway();

@@ -98,7 +98,7 @@
 - 群成员分页加载，显示群主/管理员/成员身份
 - 群管理：改群名、移出成员、设置/取消管理员、全员禁言、成员禁言、邀请成员、退出群聊
 - 列表和资料页共用 `FeaturePage`、`PageStatus`、`ProfileField`
-- 134 个单元/Widget/预览测试
+- 135 个单元/Widget/预览测试
 - Android debug APK 构建验证
 
 ## 消息协议现状
@@ -147,7 +147,7 @@ docs/                   架构、协议、SDK 边界、状态文档
 
 ```text
 flutter analyze       No issues found
-flutter test          134 tests, all passed
+flutter test          135 tests, all passed
 flutter build apk     Built build/app/outputs/flutter-apk/app-debug.apk
 ```
 
